@@ -1,6 +1,13 @@
-# Niobium.AI.Ecommerce
+# Niobium.AI.Agents
 
-## Workflow
+## Scheduled agents
+
+The [scheduled agent catalog](agents/scheduled/README.md) links each job to its
+prompt and schedule. To adopt existing ChatGPT tasks or apply a reviewed change,
+follow the [AI install and update guide](agents/scheduled/SYNC.md).
+GitHub checks the definitions offline. Merging a PR leaves the account unchanged.
+
+## Ecommerce workflow
 
 Product Discovery -> Competitive Research -> **Product Council** (selects exactly one candidate, no veto or approval) -> **Supplier Sourcing** -> **Human Review** (`approved_for_onboarding`) -> Product Onboarding.
 
@@ -14,6 +21,6 @@ Read [model names and data contract ownership](docs/model-contracts.md).
 
 See [portable agent and installation instructions](agents/ecommerce-product-discoverer/README.md), [installation kit tooling](tools/ecommerce-product-discoverer/README.md), and [setup review](docs/discoverer-setup-lessons.md).
 
-## All agent installation kits
+## Ecommerce installation kits
 
 The [shared builder](tools/agent-packaging/README.md) creates platform-neutral kits. Read the [portability policy](docs/agent-portability.md).
