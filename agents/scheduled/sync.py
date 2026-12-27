@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -58,12 +59,22 @@ def validate_schedule(agent):
                     "Unsupported or invalid recurrence field")
 
 
-def load_sources():
+def load_sources(revision=None):
+    def read_source(path):
+        if revision is None:
+            return (ROOT / path).read_text(encoding="utf-8")
+        # Only read blobs. Never import or run a script from the candidate merge.
+        require(re.fullmatch("[0-9a-f]{40}", revision), "Use a full commit SHA")
+        result = subprocess.run(["git", "cat-file", "blob", f"{revision}:agents/scheduled/{path}"],
+                                cwd=ROOT, capture_output=True, check=False)
+        require(result.returncode == 0, f"Cannot read scheduled source at revision: {path}")
+        return result.stdout.decode("utf-8").replace("\r\n", "\n")
+
     sources = {}
-    for item in json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))["agents"]:
+    for item in json.loads(read_source("catalog.json"))["agents"]:
         slug = item["slug"]
         require(re.fullmatch("[a-z][a-z0-9-]*", slug) and slug not in sources, "Bad or duplicate slug")
-        prompt = (ROOT / slug / "AGENT.md").read_text(encoding="utf-8")
+        prompt = read_source(f"{slug}/AGENT.md")
         item["prompt"] = prompt if item.pop("prompt_final_newline", False) else prompt.removesuffix("\n")
         require(set(item) == {*FIELDS, "policy", "slug"}, "Unexpected or missing source fields")
         require(item["policy"] in DEPLOYABLE | {"continuation", "archive"}, "Unknown policy")
@@ -78,6 +89,9 @@ def load_sources():
             literal = VARIABLE.sub("", template)
             require(template.strip() and "{{" not in literal and "}}" not in literal
                     and "}}{{" not in template, "Malformed or adjacent variables")
+        require(set(VARIABLE.findall(item["title"])) <= {"private_title"} and
+                not {"private_title", "private_start"}.intersection(VARIABLE.findall(item["prompt"])),
+                "Private variables must remain in their original fields")
         sources[slug] = item
     return sources
 
@@ -135,7 +149,7 @@ def fingerprint(slug, binding, fields):
     return hashlib.sha256(json.dumps([slug, state, fields], sort_keys=True).encode()).hexdigest()
 
 
-def adopt(source, tasks):
+def adopt(source, tasks, *, preserve_state=False):
     """One exact match in a complete inventory. A title alone never selects a task."""
     matches = []
     for task in tasks.values():
@@ -146,7 +160,9 @@ def adopt(source, tasks):
             fields = render(source, values)
         except ValueError:
             continue
-        if all(task[key] == fields[key] for key in FIELDS):
+        if preserve_state and source["policy"] in DEPLOYABLE:
+            fields["is_enabled"] = task["is_enabled"]
+        if type(task["is_enabled"]) is bool and all(task[key] == fields[key] for key in FIELDS):
             matches.append((task, fields, values))
     slug = source["slug"]
     require(len(matches) == 1, f"{slug}: expected exactly one full match")
@@ -158,41 +174,55 @@ def adopt(source, tasks):
     require(not identity["team_id"] and (identity["thread_id"] or identity["conversation_id"]),
             f"{slug}: expected an identifiable personal task")
     binding = {"id": task["id"], "context": identity, "policy": source["policy"], "values": values}
+    if preserve_state:
+        binding["preserve_state"] = True
     binding["baseline"] = fingerprint(slug, binding, fields)
     return binding
 
 
-def plan_update(source, binding, tasks):
+def plan_update(source, binding, tasks, *, preserve_state=False):
+    # Carry the restriction forward if a later invocation omits the CLI flag.
+    preserve_state = preserve_state or binding.get("preserve_state") is True
     slug = source["slug"]
     require(source["policy"] in DEPLOYABLE and source["policy"] == binding["policy"],
             f"{slug}: excluded policy or changed deployment boundary")
     task = tasks.get(binding["id"])
     require(task and context(task) == binding["context"], f"{slug}: task missing or context changed")
-    require(task["schedule_status"] == ("active" if task["is_enabled"] else "paused"),
+    require(type(task["is_enabled"]) is bool and
+            task["schedule_status"] == ("active" if task["is_enabled"] else "paused"),
             f"{slug}: unexpected lifecycle")
     desired = render(source, binding["values"])
+    if preserve_state:
+        desired["is_enabled"] = task["is_enabled"]
     require(not any(t["title"] == desired["title"] and t["id"] != task["id"] for t in tasks.values()),
             f"{slug}: title collision")
     current = {key: task[key] for key in FIELDS}
     if current == desired:
         return {}
-    require(fingerprint(slug, binding, current) == binding["baseline"],
+    # Allow a manual pause or resume since adoption, but no other baseline drift.
+    baselines = [current]
+    if preserve_state:
+        baselines.append(dict(current, is_enabled=not current["is_enabled"]))
+    require(any(fingerprint(slug, binding, b) == binding["baseline"] for b in baselines),
             f"{slug}: live task or private binding changed, reconcile first")
     require(current["thread_mode"] == desired["thread_mode"], "Cannot rebind a conversation")
     changes = {key: value for key, value in desired.items() if current[key] != value}
     if "schedule" in changes:
         changes["default_timezone"] = desired["default_timezone"]
         changes["timing_mode"] = desired["timing_mode"]
+    if preserve_state:
+        require(changes.keys() <= {"title", "prompt", "schedule", "default_timezone", "timing_mode"},
+                "Automatic update contains an unsupported field")
     return {"jawbone_id": task["id"], **changes}
 
 
-def plan_updates(sources, bindings, tasks):
+def plan_updates(sources, bindings, tasks, *, preserve_state=False):
     require(bindings and len({b["id"] for b in bindings.values()}) == len(bindings),
             "Expected distinct bound tasks")
     patches = {}
     new_titles = set()
     for slug, binding in bindings.items():
-        patch = plan_update(sources[slug], binding, tasks)
+        patch = plan_update(sources[slug], binding, tasks, preserve_state=preserve_state)
         if "title" in patch:
             require(patch["title"] not in new_titles, "Duplicate proposed title")
             new_titles.add(patch["title"])
@@ -230,6 +260,10 @@ def main():
         cmd = modes.add_parser(mode)
         cmd.add_argument("--live", type=Path, required=True)
         cmd.add_argument("--out", type=Path, required=(mode == "adopt"))
+        if mode in ("adopt", "plan"):
+            cmd.add_argument("--preserve-state", action="store_true",
+                             help="Keep the live enabled/paused state. Required for automatic sync.")
+            cmd.add_argument("--source-revision", help="Read source data at a local Git commit SHA")
         if mode == "plan":
             cmd.add_argument("--bindings", type=Path, required=True)
         else:
@@ -237,19 +271,19 @@ def main():
         if mode == "install":
             cmd.add_argument("--values", type=Path, required=True)
     args = parser.parse_args()
-    sources = load_sources()
+    sources = load_sources(getattr(args, "source_revision", None))
     if args.mode == "check":
         print(f"{len(sources)} scheduled sources validated")
         return
     tasks = index_tasks(read_json(args.live))
     if args.mode == "adopt":
         names = [args.slug] if args.slug else [s for s in sources if sources[s]["policy"] in DEPLOYABLE]
-        data = {name: adopt(sources[name], tasks) for name in names}
+        data = {name: adopt(sources[name], tasks, preserve_state=args.preserve_state) for name in names}
         require(len({b["id"] for b in data.values()}) == len(data), "Overlapping matches")
         print(f"Matched {len(data)} source(s). Review private values before use.")
     elif args.mode == "plan":
         bindings = read_json(args.bindings)
-        data = plan_updates(sources, bindings, tasks)
+        data = plan_updates(sources, bindings, tasks, preserve_state=args.preserve_state)
         for slug in bindings:
             changed = sorted(data.get(slug, {}).keys() - {"jawbone_id"})
             print(slug, "update " + ", ".join(changed) if changed else "unchanged")

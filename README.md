@@ -5,7 +5,9 @@
 The [scheduled agent catalog](agents/scheduled/README.md) links each job to its
 prompt and schedule. To adopt existing ChatGPT tasks or apply a reviewed change,
 follow the [AI install and update guide](agents/scheduled/SYNC.md).
-GitHub checks the definitions offline. Merging a PR leaves the account unchanged.
+The [sync agent](agents/scheduled-sync/AGENT.md) requires separate registration
+in ChatGPT Work. It preserves each job's live pause state. GitHub checks the
+definitions offline and never receives the account bindings.
 
 ## Ecommerce workflow
 

@@ -2,7 +2,7 @@
 
 Edit a job's `AGENT.md` for behaviour and [catalog.json](catalog.json) for its title, schedule, timing mode and enabled state. The stable `slug` links them. The reviewed version on `main` is the source of truth. ChatGPT holds the deployed copy, private account context, approvals and run history.
 
-Use the [AI install and update guide](SYNC.md) to preview or apply changes. An example request for an agent with access to GitHub and the intended ChatGPT account is
+For automatic updates after a merge, use the [sync agent](../scheduled-sync/AGENT.md). The live account controls whether a job runs. For a manual preview or update, use the [AI install and update guide](SYNC.md). To preview a change, ask an agent with access to both accounts
 
 > Follow agents/scheduled/SYNC.md on main in niobium-nz/Niobium.AI.Agents. Preview the changes for review-email against my existing task. Report the commit and changed fields. Leave the account unchanged.
 

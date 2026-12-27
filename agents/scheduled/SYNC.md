@@ -1,6 +1,8 @@
 # Install or update ChatGPT scheduled agents
 
-Use this procedure when the account owner requests a sync. The default is a **preview**. A GitHub merge alone never changes ChatGPT. The [offline planner](sync.py) reads JSON and writes private files. The agent operating the connected account performs any authorized calls to ChatGPT Automations.
+Use this procedure when the account owner requests a sync. The default is a **preview**. The [offline planner](sync.py) reads JSON and writes private files. The agent operating the connected account performs any authorized calls to ChatGPT Automations.
+
+For merge-triggered operation, register the [scheduled job synchronizer](../scheduled-sync/AGENT.md) in the owner's ChatGPT Work account. Use `--preserve-state` for every automatic adoption and plan, including readback. This keeps account-side pauses and resumes independent of the catalog. Use `--source-revision` with a full SHA in the local repository to read data from another revision without switching or running its code. GitHub Actions only validates sources. No account access is needed in CI.
 
 ## 1. Establish scope
 
@@ -24,7 +26,7 @@ Use a trusted private directory outside every checkout, restricted to the owner.
 At the **last applied source revision**, run
 
 ```sh
-python3 -B agents/scheduled/sync.py adopt --live "$PRIVATE/live.json" --out "$PRIVATE/bindings.json"
+python3 -B agents/scheduled/sync.py adopt --preserve-state --live "$PRIVATE/live.json" --out "$PRIVATE/bindings.json"
 ```
 
 For a single job add `--slug review-email`. Without a slug, adoption expects all nine deployable tasks. If the first sync follows a later edit, use the original merged import revision for adoption, then switch to the target revision for planning. Find the import with `git log --diff-filter=A --format=%H -- agents/scheduled/catalog.json`. After subsequent syncs use the last verified revision for that slug. If a binding already exists, use it directly.
@@ -38,11 +40,13 @@ Retain the verified map of slug to task ID, context, private values and baseline
 Take a fresh inventory and run
 
 ```sh
-python3 -B agents/scheduled/sync.py plan --live "$PRIVATE/live.json" \
+python3 -B agents/scheduled/sync.py plan --preserve-state --live "$PRIVATE/live.json" \
   --bindings "$PRIVATE/bindings.json" --out "$PRIVATE/updates.json"
 ```
 
 Use a binding file containing only the requested slugs. Omit `--out` for a field-only summary. An empty JSON object means no changes. A nonzero exit means stop and discard any partial output. The planner never calls a network API.
+
+Both examples preserve the account's current enabled state. The binding retains this protection even if the plan command omits the flag. Keep the flag for all automatic work. Only adopt and plan without it for a separate manual request that explicitly covers the resulting state changes.
 
 Compare `title`, `prompt`, `schedule`, `default_timezone`, `timing_mode`, `thread_mode` and `is_enabled`. UTF-8 prompts use LF. One final file newline is omitted unless `prompt_final_newline` is true. Substitute literal `{{name}}` values exactly once. Preserve line breaks, language and ordering. Keep the complete VEVENT, including UTC, floating or TZID start, fortnightly phase, interval and count. Never infer the schedule from the display label, current date or next run.
 
