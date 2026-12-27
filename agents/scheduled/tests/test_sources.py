@@ -8,10 +8,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 POLICIES = {
     "managed": "review-email review-operations local-visibility advertising-health "
-               "codex-releases creative-lab open-day search-terms",
+               "creative-lab search-terms",
     "existing_only": "service-recovery",
     "continuation": "deployment-recovery project-continuation delivery-continuation",
-    "archive": "price-check report-reminder call-reminder",
+    "archive": "call-reminder",
 }
 
 
@@ -35,7 +35,7 @@ class ScheduledSources(unittest.TestCase):
                 self.assertEqual(agent["thread_mode"], "existing_chat")
                 self.assertEqual(agent["default_timezone"], "Pacific/Auckland")
                 self.assertTrue(self.prompts[slug].strip())
-                if agent["policy"] in {"archive", "continuation"} or slug == "open-day":
+                if agent["policy"] in {"archive", "continuation"}:
                     self.assertEqual(agent["title"], "{{private_title}}")
                 if agent["policy"] == "archive":
                     self.assertIn("{{private_start}}", agent["schedule"])
@@ -51,7 +51,7 @@ class ScheduledSources(unittest.TestCase):
                     self.assertNotIn("RRULE", schedules[slug])
                 else:
                     self.assertTrue(lines[2].startswith("RRULE:"))
-                if slug in ("open-day", "deployment-recovery", "delivery-continuation"):
+                if slug in ("deployment-recovery", "delivery-continuation"):
                     self.assertEqual(agent["timing_mode"], "condition_watch")
                 elif slug in ("review-email", "project-continuation", "call-reminder"):
                     self.assertEqual(agent["timing_mode"], "exact_schedule")
@@ -59,8 +59,9 @@ class ScheduledSources(unittest.TestCase):
                     self.assertEqual(agent["timing_mode"], "flexible_schedule")
         self.assertIn("DTSTART;TZID=Pacific/Auckland:20261106T200000\n"
                       "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=FR;", schedules["review-operations"])
-        self.assertIn("DTSTART:20261030T150000\nRRULE:FREQ=WEEKLY;BYDAY=FR\n",
-                      schedules["codex-releases"])
+        self.assertIn("DTSTART;TZID=Pacific/Auckland:20261106T200000\n"
+                      "RRULE:FREQ=WEEKLY;BYDAY=FR;BYHOUR=20;", schedules["local-visibility"])
+        self.assertIn("DTSTART:{{private_start}}\n", schedules["call-reminder"])
         self.assertIn("DTSTART:20261111T204900Z\nRRULE:FREQ=HOURLY;COUNT=6\n",
                       schedules["deployment-recovery"])
 

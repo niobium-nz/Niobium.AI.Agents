@@ -11,16 +11,6 @@
       "is_enabled": false
     },
     {
-      "slug": "codex-releases",
-      "policy": "managed",
-      "title": "Codex Weekly Release Review",
-      "schedule": "BEGIN:VEVENT\nDTSTART:20261030T150000\nRRULE:FREQ=WEEKLY;BYDAY=FR\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "flexible_schedule",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
-    },
-    {
       "slug": "creative-lab",
       "policy": "managed",
       "title": "AI Creative Lab",
@@ -37,16 +27,6 @@
       "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261106T200000\nRRULE:FREQ=WEEKLY;BYDAY=FR;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
       "default_timezone": "Pacific/Auckland",
       "timing_mode": "flexible_schedule",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
-    },
-    {
-      "slug": "open-day",
-      "policy": "managed",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART:20261106T080000\nRRULE:FREQ=DAILY\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "condition_watch",
       "thread_mode": "existing_chat",
       "is_enabled": false
     },
@@ -128,26 +108,6 @@
       "schedule": "BEGIN:VEVENT\nDTSTART:{{private_start}}\nEND:VEVENT",
       "default_timezone": "Pacific/Auckland",
       "timing_mode": "exact_schedule",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
-    },
-    {
-      "slug": "price-check",
-      "policy": "archive",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:{{private_start}}\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "flexible_schedule",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
-    },
-    {
-      "slug": "report-reminder",
-      "policy": "archive",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:{{private_start}}\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "flexible_schedule",
       "thread_mode": "existing_chat",
       "is_enabled": false
     }

@@ -104,11 +104,12 @@ class SyncTests(unittest.TestCase):
             if source["policy"] != "managed":
                 with self.assertRaises(ValueError):
                     sync.plan_install(dict(source, is_enabled=True), values, {})
-        fresh = dict(self.sources["codex-releases"], is_enabled=True)
+        fresh = dict(self.sources["local-visibility"], is_enabled=True)
+        expected, values = fixture(fresh)
         with self.assertRaises(ValueError):
-            sync.plan_install(fresh, {}, self.live)
-        created = sync.plan_install(fresh, {}, {})
-        self.assertEqual(created.keys(), set(sync.FIELDS) - {"is_enabled"})
+            sync.plan_install(fresh, values, self.live)
+        created = sync.plan_install(fresh, values, {})
+        self.assertEqual(created, {k: expected[k] for k in sync.FIELDS if k != "is_enabled"})
 
     def test_reject_partial_or_failed_snapshot(self):
         for extra in ({}, {"cursor": "next"}, {"cursor": None, "status": "ERROR"},
@@ -133,7 +134,7 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(bindings.stat().st_mode & 0o777, 0o600)
             run = subprocess.run([*command, "plan", "--live", live, "--bindings", bindings,
                                   "--out", changes], check=True, capture_output=True, text=True)
-            self.assertEqual(run.stdout.count("unchanged"), 9)
+            self.assertEqual(run.stdout.count("unchanged"), 7)
             self.assertNotIn("example gmail", run.stdout)
             self.assertEqual(json.loads(changes.read_text()), {})
             with self.assertRaises(FileExistsError):

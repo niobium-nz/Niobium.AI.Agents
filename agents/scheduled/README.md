@@ -8,25 +8,23 @@ For automatic updates after a merge, use the [sync agent](../scheduled-sync/AGEN
 
 ## Recurring ChatGPT jobs
 
-All nine were paused at import. Times are in Pacific/Auckland. Flexible times are scheduling targets. A watch checks a condition and can stay quiet.
+All seven were paused at import. Times are in Pacific/Auckland. Flexible times are scheduling targets.
 
 | Source | Schedule at import | Required access |
 | --- | --- | --- |
 | [Email review](review-email/AGENT.md) | Daily 19:00 exact | Gmail and Outlook, read only. Sender and writing preferences |
 | [Advertising health](advertising-health/AGENT.md) | Daily 20:00 flexible | Google Ads MCP, Meta Ads MCP and Windsor for profile context. Read only |
 | [Service recovery](service-recovery/AGENT.md) | Daily 20:00 flexible | Windsor reviews. Existing task only, limited public replies under the private grant |
-| [Codex releases](codex-releases/AGENT.md) | Friday 15:00 flexible | Official OpenAI sources |
 | [Creative lab](creative-lab/AGENT.md) | Friday 20:00 flexible | Google Ads MCP, Meta Ads MCP and Windsor for organic and profile data. Drafts only |
 | [Local visibility](local-visibility/AGENT.md) | Friday 20:00 flexible | Windsor and public websites. Drafts only |
 | [Search terms](search-terms/AGENT.md) | Friday 20:00 flexible | Google Ads MCP and Windsor for profile context. Read only |
 | [Review operations](review-operations/AGENT.md) | Alternate Fridays 20:00 flexible, anchored 6 November 2026 | Windsor reviews, read only |
-| [Open day](open-day/AGENT.md) | Daily 08:00 condition watch | Official event pages, notify in Chinese only on a new or materially changed event |
 
 ## Inventory only
 
 Three paused Codex continuations depend on their original chats, environments, evidence and authority. [Delivery](delivery-continuation/AGENT.md) used an hourly watch, [deployment recovery](deployment-recovery/AGENT.md) a bounded six-occurrence watch and [project continuation](project-continuation/AGENT.md) a single wake-up. Their historical checkpoints stay private. Never replay these from the catalog.
 
-Three finished one-shots are archived as [price check](price-check/AGENT.md), [report reminder](report-reminder/AGENT.md) and [call reminder](call-reminder/AGENT.md). Private titles, dates and identifying details remain in the original tasks.
+The completed [call reminder](call-reminder/AGENT.md) is archived. Its private title, date and identifying details remain in the original task.
 
 ## Contributing
 

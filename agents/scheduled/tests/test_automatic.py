@@ -17,23 +17,24 @@ class AutomaticSyncTests(unittest.TestCase):
 
     def test_mixed_states_and_source_changes_then_idempotent_readback(self):
         self.task.update(is_enabled=True, schedule_status="active")
-        old = {name: self.sources[name] for name in ("review-email", "codex-releases", "open-day")}
+        old = {name: self.sources[name]
+               for name in ("review-email", "local-visibility", "review-operations")}
         bindings = {name: sync.adopt(source, self.tasks, preserve_state=True)
                     for name, source in old.items()}
         new = dict(old)
         new["review-email"] = dict(self.source, prompt=self.source["prompt"] + "\nUse bullet points.")
-        releases = old["codex-releases"]
-        schedule = releases["schedule"].replace("T150000", "T160000")
-        new["codex-releases"] = dict(releases, schedule=schedule, is_enabled=True)
-        new["open-day"] = dict(old["open-day"], is_enabled=True)
+        local = old["local-visibility"]
+        schedule = local["schedule"].replace("T200000", "T210000").replace("BYHOUR=20", "BYHOUR=21")
+        new["local-visibility"] = dict(local, schedule=schedule, is_enabled=True)
+        new["review-operations"] = dict(old["review-operations"], is_enabled=True)
 
         changes = sync.plan_updates(new, bindings, self.tasks, preserve_state=True)
         self.assertEqual(changes, {
             "review-email": {"jawbone_id": self.task["id"],
                              "prompt": self.task["prompt"] + "\nUse bullet points."},
-            "codex-releases": {"jawbone_id": "task-codex-releases", "schedule": schedule,
-                               "timing_mode": releases["timing_mode"],
-                               "default_timezone": releases["default_timezone"]},
+            "local-visibility": {"jawbone_id": "task-local-visibility", "schedule": schedule,
+                                 "timing_mode": local["timing_mode"],
+                                 "default_timezone": local["default_timezone"]},
         })
         for patch in changes.values():
             task = self.tasks[patch["jawbone_id"]]

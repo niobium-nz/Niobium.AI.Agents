@@ -29,7 +29,7 @@ At the **last applied source revision**, run
 python3 -B agents/scheduled/sync.py adopt --preserve-state --live "$PRIVATE/live.json" --out "$PRIVATE/bindings.json"
 ```
 
-For a single job add `--slug review-email`. Without a slug, adoption expects all nine deployable tasks. If the first sync follows a later edit, use the original merged import revision for adoption, then switch to the target revision for planning. Find the import with `git log --diff-filter=A --format=%H -- agents/scheduled/catalog.json`. After subsequent syncs use the last verified revision for that slug. If a binding already exists, use it directly.
+For a single job add `--slug review-email`. Without a slug, adoption expects all seven deployable tasks. If the first sync follows a later edit, use the original merged import revision for adoption, then switch to the target revision for planning. Find the import with `git log --diff-filter=A --format=%H -- agents/scheduled/catalog.json`. After subsequent syncs use the last verified revision for that slug. If a binding already exists, use it directly.
 
 Adoption matches the literal template and schedule, captures only the named slots and verifies all seven fields on rendering. Inspect private values against the intended original task, including any multiline owner decisions, exceptions and scope limits. Names are local to each slug. Never substitute defaults for missing context. A matching template cannot prove a grant or the identity of a private title. Confirm the original task ID and chat. If there is drift, ambiguity or no match, stop and reconcile privately. Never recreate a missing bound task.
 
@@ -65,10 +65,10 @@ Report the source commit and per-slug outcome, changed field names, schedule or 
 
 Prefer adoption for the imported account. Use this path only for a requested new `managed` job with no existing binding or possible match. Confirm a complete inventory, the destination chat, permissions, connector identities and a valid future recurrence. The current `automations.create` interface has no paused-create option. **Leave missing paused jobs uncreated.** Never create active and race to pause. An intended active installation requires an explicit owner request and reviewed `is_enabled: true` source.
 
-Supply a private JSON object containing exactly the slot names and literal string values for that job. A source without slots takes `{}`. For example, after approval of an active release review, run
+Supply a private JSON object containing exactly the slot names and literal string values for that job. A source without slots takes `{}`. For example, after approval of an active email review with all its private mailboxes verified, run
 
 ```sh
-python3 -B agents/scheduled/sync.py install --slug codex-releases \
+python3 -B agents/scheduled/sync.py install --slug review-email \
   --values "$PRIVATE/values.json" --live "$PRIVATE/live.json" --out "$PRIVATE/create.json"
 ```
 
