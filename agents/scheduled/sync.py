@@ -26,20 +26,13 @@ def validate_schedule(agent):
     zone = agent["default_timezone"]
     ZoneInfo(zone)
     lines = agent["schedule"].split("\n")
-    require(len(lines) in (3, 4) and lines[0] == "BEGIN:VEVENT" and lines[-1] == "END:VEVENT",
-            "Expected one VEVENT with DTSTART and optional RRULE")
+    require(len(lines) == 4 and lines[0] == "BEGIN:VEVENT" and lines[-1] == "END:VEVENT",
+            "Expected one VEVENT with DTSTART and RRULE")
     prefix, _, start = lines[1].partition(":")
     require(prefix in ("DTSTART", "DTSTART;TZID=" + zone), "Unexpected DTSTART zone")
-    if agent["policy"] == "archive":
-        require(start == "{{private_start}}" and len(lines) == 3, "Expected private one-shot")
-        return
     require(re.fullmatch(r"\d{8}T\d{6}Z?", start) and
             (not start.endswith("Z") or prefix == "DTSTART"), "Invalid local or UTC start")
     datetime.strptime(start.removesuffix("Z"), "%Y%m%dT%H%M%S")
-    if len(lines) == 3:
-        require(agent["policy"] == "continuation" and agent["timing_mode"] != "condition_watch",
-                "Expected a recurrence")
-        return
     require(lines[2].startswith("RRULE:"), "Expected RRULE")
     parts = lines[2][6:].split(";")
     rule = dict(part.split("=") for part in parts)
@@ -74,24 +67,21 @@ def load_sources(revision=None):
     for item in json.loads(read_source("catalog.json"))["agents"]:
         slug = item["slug"]
         require(re.fullmatch("[a-z][a-z0-9-]*", slug) and slug not in sources, "Bad or duplicate slug")
-        prompt = read_source(f"{slug}/AGENT.md")
-        item["prompt"] = prompt if item.pop("prompt_final_newline", False) else prompt.removesuffix("\n")
+        item["prompt"] = read_source(f"{slug}/AGENT.md").removesuffix("\n")
         require(set(item) == {*FIELDS, "policy", "slug"}, "Unexpected or missing source fields")
-        require(item["policy"] in DEPLOYABLE | {"continuation", "archive"}, "Unknown policy")
-        require(type(item["is_enabled"]) is bool and
-                (not item["is_enabled"] or item["policy"] in DEPLOYABLE), "Invalid enabled state")
+        require(item["policy"] in DEPLOYABLE, "Unknown policy")
+        require(type(item["is_enabled"]) is bool, "Invalid enabled state")
         require(item["thread_mode"] == "existing_chat" and
                 item["timing_mode"] in ("exact_schedule", "flexible_schedule", "condition_watch"),
                 "Unsupported thread or timing mode")
         validate_schedule(item)
-        for field in ("title", "prompt", "schedule"):
-            template = item[field]
-            literal = VARIABLE.sub("", template)
-            require(template.strip() and "{{" not in literal and "}}" not in literal
-                    and "}}{{" not in template, "Malformed or adjacent variables")
-        require(set(VARIABLE.findall(item["title"])) <= {"private_title"} and
-                not {"private_title", "private_start"}.intersection(VARIABLE.findall(item["prompt"])),
-                "Private variables must remain in their original fields")
+        title = item["title"]
+        require(title.strip() and "{{" not in title and "}}" not in title,
+                "Use a literal title without private variables")
+        prompt = item["prompt"]
+        literal = VARIABLE.sub("", prompt)
+        require(prompt.strip() and "{{" not in literal and "}}" not in literal
+                and "}}{{" not in prompt, "Malformed or adjacent variables")
         sources[slug] = item
     return sources
 
@@ -113,13 +103,12 @@ def capture(template, text, values):
 
 def render(source, values):
     fields = {key: source[key] for key in FIELDS}
-    slots = {key for name in ("title", "prompt", "schedule") for key in VARIABLE.findall(fields[name])}
+    slots = set(VARIABLE.findall(fields["prompt"]))
     require(slots == values.keys(), "Private slot names differ from source")
     for value in values.values():
         require(isinstance(value, str) and value.strip() and "{{" not in value and "}}" not in value,
                 "Invalid or unresolved private value")
-    for key in ("title", "prompt", "schedule"):
-        fields[key] = VARIABLE.sub(lambda match: values[match[1]], fields[key])
+    fields["prompt"] = VARIABLE.sub(lambda match: values[match[1]], fields["prompt"])
     return fields
 
 
@@ -153,14 +142,15 @@ def adopt(source, tasks, *, preserve_state=False):
     """One exact match in a complete inventory. A title alone never selects a task."""
     matches = []
     for task in tasks.values():
+        if task["title"] != source["title"] or task["schedule"] != source["schedule"]:
+            continue
         values = {}
         try:
-            for key in ("title", "schedule", "prompt"):
-                capture(source[key], task[key], values)
+            capture(source["prompt"], task["prompt"], values)
             fields = render(source, values)
         except ValueError:
             continue
-        if preserve_state and source["policy"] in DEPLOYABLE:
+        if preserve_state:
             fields["is_enabled"] = task["is_enabled"]
         if type(task["is_enabled"]) is bool and all(task[key] == fields[key] for key in FIELDS):
             matches.append((task, fields, values))
@@ -168,7 +158,7 @@ def adopt(source, tasks, *, preserve_state=False):
     require(len(matches) == 1, f"{slug}: expected exactly one full match")
     task, fields, values = matches[0]
     require(sum(t["title"] == task["title"] for t in tasks.values()) == 1, f"{slug}: duplicate title")
-    status = "finished" if source["policy"] == "archive" else "active" if fields["is_enabled"] else "paused"
+    status = "active" if fields["is_enabled"] else "paused"
     require(task["schedule_status"] == status, f"{slug}: unexpected lifecycle")
     identity = context(task)
     require(not identity["team_id"] and (identity["thread_id"] or identity["conversation_id"]),
@@ -277,7 +267,7 @@ def main():
         return
     tasks = index_tasks(read_json(args.live))
     if args.mode == "adopt":
-        names = [args.slug] if args.slug else [s for s in sources if sources[s]["policy"] in DEPLOYABLE]
+        names = [args.slug] if args.slug else sources
         data = {name: adopt(sources[name], tasks, preserve_state=args.preserve_state) for name in names}
         require(len({b["id"] for b in data.values()}) == len(data), "Overlapping matches")
         print(f"Matched {len(data)} source(s). Review private values before use.")

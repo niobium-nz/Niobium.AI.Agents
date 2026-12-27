@@ -69,47 +69,6 @@
       "timing_mode": "flexible_schedule",
       "thread_mode": "existing_chat",
       "is_enabled": false
-    },
-    {
-      "slug": "delivery-continuation",
-      "policy": "continuation",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART:20261104T103819Z\nRRULE:FREQ=HOURLY\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "condition_watch",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
-    },
-    {
-      "slug": "deployment-recovery",
-      "policy": "continuation",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART:20261111T204900Z\nRRULE:FREQ=HOURLY;COUNT=6\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "condition_watch",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
-    },
-    {
-      "slug": "project-continuation",
-      "policy": "continuation",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261110T033000\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "exact_schedule",
-      "thread_mode": "existing_chat",
-      "is_enabled": false,
-      "prompt_final_newline": true
-    },
-    {
-      "slug": "call-reminder",
-      "policy": "archive",
-      "title": "{{private_title}}",
-      "schedule": "BEGIN:VEVENT\nDTSTART:{{private_start}}\nEND:VEVENT",
-      "default_timezone": "Pacific/Auckland",
-      "timing_mode": "exact_schedule",
-      "thread_mode": "existing_chat",
-      "is_enabled": false
     }
   ]
 }

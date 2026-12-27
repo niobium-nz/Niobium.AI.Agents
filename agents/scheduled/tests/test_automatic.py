@@ -77,12 +77,12 @@ class AutomaticSyncTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sync.plan_update(source, bound, self.tasks, preserve_state=True)
 
-    def test_excluded_policies_still_block_updates(self):
-        for name in ("project-continuation", "call-reminder"):
-            source = self.sources[name]
-            bound = sync.adopt(source, self.tasks)
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                sync.plan_update(source, bound, self.tasks, preserve_state=True)
+    def test_automatic_update_cannot_change_deployment_policy(self):
+        source = self.sources["service-recovery"]
+        bound = sync.adopt(source, self.tasks, preserve_state=True)
+        for policy in ("managed", "unknown"):
+            with self.subTest(policy=policy), self.assertRaises(ValueError):
+                sync.plan_update(dict(source, policy=policy), bound, self.tasks, preserve_state=True)
 
     def test_revision_reader_loads_only_data_from_a_full_commit(self):
         sha = "a" * 40

@@ -20,12 +20,6 @@ All seven were paused at import. Times are in Pacific/Auckland. Flexible times a
 | [Search terms](search-terms/AGENT.md) | Friday 20:00 flexible | Google Ads MCP and Windsor for profile context. Read only |
 | [Review operations](review-operations/AGENT.md) | Alternate Fridays 20:00 flexible, anchored 6 November 2026 | Windsor reviews, read only |
 
-## Inventory only
-
-Three paused Codex continuations depend on their original chats, environments, evidence and authority. [Delivery](delivery-continuation/AGENT.md) used an hourly watch, [deployment recovery](deployment-recovery/AGENT.md) a bounded six-occurrence watch and [project continuation](project-continuation/AGENT.md) a single wake-up. Their historical checkpoints stay private. Never replay these from the catalog.
-
-The completed [call reminder](call-reminder/AGENT.md) is archived. Its private title, date and identifying details remain in the original task.
-
 ## Contributing
 
 1. Change the smallest relevant source. Keep each `{{private_slot}}` intact unless you also plan an explicit private migration. Keep real IDs, addresses, owner decisions, credentials, grants and account snapshots out of this public repository.

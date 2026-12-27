@@ -10,8 +10,6 @@ POLICIES = {
     "managed": "review-email review-operations local-visibility advertising-health "
                "creative-lab search-terms",
     "existing_only": "service-recovery",
-    "continuation": "deployment-recovery project-continuation delivery-continuation",
-    "archive": "call-reminder",
 }
 
 
@@ -27,6 +25,7 @@ class ScheduledSources(unittest.TestCase):
         expected = {slug: policy for policy, names in POLICIES.items() for slug in names.split()}
         self.assertCountEqual([a["slug"] for a in self.entries], expected.keys())
         self.assertEqual(set(self.prompts), set(expected))
+        self.assertEqual(len({a["title"] for a in self.entries}), len(expected))
         for agent in self.entries:
             slug = agent["slug"]
             with self.subTest(slug=slug):
@@ -35,35 +34,25 @@ class ScheduledSources(unittest.TestCase):
                 self.assertEqual(agent["thread_mode"], "existing_chat")
                 self.assertEqual(agent["default_timezone"], "Pacific/Auckland")
                 self.assertTrue(self.prompts[slug].strip())
-                if agent["policy"] in {"archive", "continuation"}:
-                    self.assertEqual(agent["title"], "{{private_title}}")
-                if agent["policy"] == "archive":
-                    self.assertIn("{{private_start}}", agent["schedule"])
+                self.assertTrue(agent["title"].strip())
+                self.assertNotIn("{{", agent["title"])
 
     def test_recurrence_anchors_and_modes(self):
-        schedules = {a["slug"]: a["schedule"] for a in self.entries}
         for agent in self.entries:
             slug = agent["slug"]
             with self.subTest(slug=slug):
-                lines = schedules[slug].splitlines()
-                self.assertEqual((lines[0], lines[-1]), ("BEGIN:VEVENT", "END:VEVENT"))
-                if agent["policy"] == "archive" or slug == "project-continuation":
-                    self.assertNotIn("RRULE", schedules[slug])
+                if slug == "review-email":
+                    day, hour, rule = "20261026", 19, "DAILY"
+                elif slug in {"advertising-health", "service-recovery"}:
+                    day, hour, rule = "20261103", 20, "DAILY"
                 else:
-                    self.assertTrue(lines[2].startswith("RRULE:"))
-                if slug in ("deployment-recovery", "delivery-continuation"):
-                    self.assertEqual(agent["timing_mode"], "condition_watch")
-                elif slug in ("review-email", "project-continuation", "call-reminder"):
-                    self.assertEqual(agent["timing_mode"], "exact_schedule")
-                else:
-                    self.assertEqual(agent["timing_mode"], "flexible_schedule")
-        self.assertIn("DTSTART;TZID=Pacific/Auckland:20261106T200000\n"
-                      "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=FR;", schedules["review-operations"])
-        self.assertIn("DTSTART;TZID=Pacific/Auckland:20261106T200000\n"
-                      "RRULE:FREQ=WEEKLY;BYDAY=FR;BYHOUR=20;", schedules["local-visibility"])
-        self.assertIn("DTSTART:{{private_start}}\n", schedules["call-reminder"])
-        self.assertIn("DTSTART:20261111T204900Z\nRRULE:FREQ=HOURLY;COUNT=6\n",
-                      schedules["deployment-recovery"])
+                    interval = ";INTERVAL=2" if slug == "review-operations" else ""
+                    day, hour, rule = "20261106", 20, f"WEEKLY{interval};BYDAY=FR"
+                mode = "exact_schedule" if slug == "review-email" else "flexible_schedule"
+                self.assertEqual(agent["timing_mode"], mode)
+                self.assertEqual(agent["schedule"], (
+                    f"BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:{day}T{hour}0000\n"
+                    f"RRULE:FREQ={rule};BYHOUR={hour};BYMINUTE=0;BYSECOND=0\nEND:VEVENT"))
 
     def test_operating_limits(self):
         limits = {

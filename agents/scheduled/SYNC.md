@@ -2,7 +2,7 @@
 
 Use this procedure when the account owner requests a sync. The default is a **preview**. The [offline planner](sync.py) reads JSON and writes private files. The agent operating the connected account performs any authorized calls to ChatGPT Automations.
 
-For merge-triggered operation, register the [scheduled job synchronizer](../scheduled-sync/AGENT.md) in the owner's ChatGPT Work account. Use `--preserve-state` for every automatic adoption and plan, including readback. This keeps account-side pauses and resumes independent of the catalog. Use `--source-revision` with a full SHA in the local repository to read data from another revision without switching or running its code. GitHub Actions only validates sources. No account access is needed in CI.
+For hourly checks of merged PRs, register the [scheduled job synchronizer](../scheduled-sync/AGENT.md) in the owner's ChatGPT Work account. Use `--preserve-state` for every automatic adoption and plan, including readback. This keeps account-side pauses and resumes independent of the catalog. Use `--source-revision` with a full SHA in the local repository to read data from another revision without switching or running its code. GitHub Actions only validates sources. No account access is needed in CI.
 
 ## 1. Establish scope
 
@@ -14,8 +14,6 @@ For merge-triggered operation, register the [scheduled job synchronizer](../sche
 | --- | --- |
 | `managed` | Adopt an existing task, update it in place, or prepare a separately requested new active installation |
 | `existing_only` | Adopt or update the same original task only. Verify its private owner grant, locations, activation boundary and eligibility checks before any update. Never transfer the grant |
-| `continuation` | Inventory only. Never create, update, resume or rebind |
-| `archive` | Finished one-shot. Never create, update or replay |
 
 ## 2. Bind the existing jobs once
 
@@ -29,9 +27,9 @@ At the **last applied source revision**, run
 python3 -B agents/scheduled/sync.py adopt --preserve-state --live "$PRIVATE/live.json" --out "$PRIVATE/bindings.json"
 ```
 
-For a single job add `--slug review-email`. Without a slug, adoption expects all seven deployable tasks. If the first sync follows a later edit, use the original merged import revision for adoption, then switch to the target revision for planning. Find the import with `git log --diff-filter=A --format=%H -- agents/scheduled/catalog.json`. After subsequent syncs use the last verified revision for that slug. If a binding already exists, use it directly.
+For a single job add `--slug review-email`. Without a slug, adoption expects all seven deployable tasks. If the first sync follows a later edit, adopt against the verified merge SHA of [PR #15](https://github.com/niobium-nz/Niobium.AI.Agents/pull/15) on `main`. Earlier commits in the PR have different inventories. Plan against the target revision. After subsequent syncs use the last verified revision for that slug. If a binding already exists, use it directly.
 
-Adoption matches the literal template and schedule, captures only the named slots and verifies all seven fields on rendering. Inspect private values against the intended original task, including any multiline owner decisions, exceptions and scope limits. Names are local to each slug. Never substitute defaults for missing context. A matching template cannot prove a grant or the identity of a private title. Confirm the original task ID and chat. If there is drift, ambiguity or no match, stop and reconcile privately. Never recreate a missing bound task.
+Adoption matches the literal template and schedule, captures only the named slots and verifies all seven fields on rendering. Inspect private values against the intended original task, including any multiline owner decisions, exceptions and scope limits. Names are local to each slug. Never substitute defaults for missing context. A matching template cannot prove a grant or the identity of a task. Confirm the original task ID and chat. If there is drift, ambiguity or no match, stop and reconcile privately. Never recreate a missing bound task.
 
 Retain the verified map of slug to task ID, context, private values and baseline checksum in owner-controlled private storage together with the source commit for each slug. The checksum detects accidental edits. It does not establish trust. If storage is unavailable, repeat adoption at the known matching revision on the next sync. Keep a private backup before changing anything. Discard temporary snapshots and payloads securely when done.
 
@@ -48,7 +46,7 @@ Use a binding file containing only the requested slugs. Omit `--out` for a field
 
 Both examples preserve the account's current enabled state. The binding retains this protection even if the plan command omits the flag. Keep the flag for all automatic work. Only adopt and plan without it for a separate manual request that explicitly covers the resulting state changes.
 
-Compare `title`, `prompt`, `schedule`, `default_timezone`, `timing_mode`, `thread_mode` and `is_enabled`. UTF-8 prompts use LF. One final file newline is omitted unless `prompt_final_newline` is true. Substitute literal `{{name}}` values exactly once. Preserve line breaks, language and ordering. Keep the complete VEVENT, including UTC, floating or TZID start, fortnightly phase, interval and count. Never infer the schedule from the display label, current date or next run.
+Compare `title`, `prompt`, `schedule`, `default_timezone`, `timing_mode`, `thread_mode` and `is_enabled`. UTF-8 prompts use LF. The planner omits one final file newline. Substitute literal `{{name}}` values exactly once. Preserve line breaks, language and ordering. Keep the complete VEVENT, including UTC, floating or TZID start, fortnightly phase, interval and count. Never infer the schedule from the display label, current date or next run.
 
 Only a verified ID and unchanged context may receive a patch. A changed live baseline, altered binding, duplicate, missing variable, unexpected completion or unsupported field requires reconciliation. Keep an intentional account-side pause in place. If an account edit should become permanent, propose a sanitized Git change first. Never paste private differences into the PR.
 

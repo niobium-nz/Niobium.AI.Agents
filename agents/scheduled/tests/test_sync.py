@@ -12,17 +12,11 @@ import sync
 
 def fixture(source):
     slug = source["slug"]
-    variables = {name: f"example {name}" for key in ("title", "prompt", "schedule")
-                 for name in sync.VARIABLE.findall(source[key])}
-    if "private_title" in variables:
-        variables["private_title"] = f"Example {slug}"
-    if "private_start" in variables:
-        variables["private_start"] = "20250101T090000"
+    variables = {name: f"example {name}" for name in sync.VARIABLE.findall(source["prompt"])}
     if "recent_owner_decisions" in variables:
         variables["recent_owner_decisions"] = "Example first line\n\nSecond line with 中文 and a \\."
     task = dict(sync.render(source, variables), id=f"task-{slug}", conversation_id=f"chat-{slug}",
-                schedule_status="finished" if source["policy"] == "archive" else "paused",
-                environment_selection="inherited", environments=None)
+                schedule_status="paused", environment_selection="inherited", environments=None)
     return task, variables
 
 
@@ -37,16 +31,12 @@ class SyncTests(unittest.TestCase):
         self.bound = sync.adopt(self.agent, self.live)
         self.task = self.live[self.bound["id"]]
 
-    def test_all_templates_round_trip_and_only_deployable_jobs_plan(self):
+    def test_all_templates_round_trip_without_changes(self):
         for slug, source in self.sources.items():
             with self.subTest(slug=slug):
                 bound = sync.adopt(source, self.live)
                 self.assertEqual(bound["values"], fixture(source)[1])
-                if source["policy"] in sync.DEPLOYABLE:
-                    self.assertEqual(sync.plan_update(source, bound, self.live), {})
-                else:
-                    with self.assertRaises(ValueError):
-                        sync.plan_update(source, bound, self.live)
+                self.assertEqual(sync.plan_update(source, bound, self.live), {})
 
     def test_changed_prompt_only_then_idempotent_readback(self):
         changed = dict(self.agent, prompt=self.agent["prompt"] + "\nUse bullet points.")
@@ -118,10 +108,12 @@ class SyncTests(unittest.TestCase):
                 sync.index_tasks({"automations": [], **extra})
 
     def test_reject_invalid_schedules(self):
-        for schedule in ("BEGIN:VEVENT\nEND:VEVENT", self.agent["schedule"].replace("BYHOUR=19", "BYHOUR=25"),
+        for schedule in ("BEGIN:VEVENT\nEND:VEVENT",
+                         "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261026T190000\nEND:VEVENT",
+                         self.agent["schedule"].replace("BYHOUR=19", "BYHOUR=25"),
                          self.agent["schedule"].replace("T190000", "T240000"),
                          self.agent["schedule"].replace("FREQ=DAILY", "FREQ=DAILY;FREQ=HOURLY")):
-            with self.assertRaises(ValueError):
+            with self.subTest(schedule=schedule), self.assertRaises(ValueError):
                 sync.validate_schedule(dict(self.agent, schedule=schedule))
 
     def test_cli_private_files_and_summary(self):
