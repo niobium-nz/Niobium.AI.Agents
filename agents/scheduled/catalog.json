@@ -1,0 +1,74 @@
+{
+  "agents": [
+    {
+      "slug": "advertising-health",
+      "policy": "managed",
+      "title": "Advertising Health Watchdog",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261103T200000\nRRULE:FREQ=DAILY;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "flexible_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    },
+    {
+      "slug": "creative-lab",
+      "policy": "managed",
+      "title": "AI Creative Lab",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261106T200000\nRRULE:FREQ=WEEKLY;BYDAY=FR;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "flexible_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    },
+    {
+      "slug": "local-visibility",
+      "policy": "managed",
+      "title": "Local Visibility Optimiser",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261106T200000\nRRULE:FREQ=WEEKLY;BYDAY=FR;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "flexible_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    },
+    {
+      "slug": "review-email",
+      "policy": "managed",
+      "title": "Review every new email",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261026T190000\nRRULE:FREQ=DAILY;BYHOUR=19;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "exact_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    },
+    {
+      "slug": "review-operations",
+      "policy": "managed",
+      "title": "Review Operations Intelligence",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261106T200000\nRRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=FR;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "flexible_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    },
+    {
+      "slug": "search-terms",
+      "policy": "managed",
+      "title": "Search Term Optimiser",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261106T200000\nRRULE:FREQ=WEEKLY;BYDAY=FR;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "flexible_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    },
+    {
+      "slug": "service-recovery",
+      "policy": "existing_only",
+      "title": "Review & Service Recovery",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Pacific/Auckland:20261103T200000\nRRULE:FREQ=DAILY;BYHOUR=20;BYMINUTE=0;BYSECOND=0\nEND:VEVENT",
+      "default_timezone": "Pacific/Auckland",
+      "timing_mode": "flexible_schedule",
+      "thread_mode": "existing_chat",
+      "is_enabled": false
+    }
+  ]
+}
