@@ -36,6 +36,9 @@ No paid searches or live cloud writes are authorized by this checklist.
 | Low score | Do not add an unapproved minimum-score publish filter or infer council approval. |
 | Job folder | Reuse one exact folder or create if absent; duplicate/nonfolder matches fail. Never overwrite upstream discovery/{job_id}.json. |
 | Filename collision | Stop without overwrite or UUID regeneration. |
+| Unavailable original | Rendered input only, no direct argument, file or independent digest. Fail before claims and research. |
+| Original evidence mismatch | Mutate a nested URL query in otherwise valid pending bytes. Fail before folder creation, prepare, upload or registration in normal and override modes. Release only owned held claims. |
+| Original evidence success | Keep exact ad strings, arrays, unknown keys and types. Validate against a separate immutable capture. Use one digest for verified bytes, claim and readback. |
 | Publication verification | Require exact name/parent/MIME/full bytes and unique match. No processed records until verified. |
 | Uncertain create/upload | Reconcile read-only; no blind retry, numbered folder or second candidate. Retain the affected claims if unresolved. |
 | Successful completion | After publication save and verify one record per input ad, then atomically finalize the claims. |

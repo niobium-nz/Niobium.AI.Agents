@@ -27,6 +27,12 @@ competition queries stop the run. Valid empty reports remain valid. A full score
 with a partial research error can be published; an error-only score cannot.
 Normalization remains internal and original input evidence stays unchanged.
 
+Version 2.3.1 binds publication to the unmodified input. Retain the exact single
+input object through the host or use a single raw UTF-8 JSON attachment. Where
+only rendered text is available, see the [capture requirements](references/contracts.md).
+The [publication check](references/storage.md) compares the serialized candidate
+against the frozen source, including every URL, before either publication mode.
+
 ## Persistence and duplicate history
 
 Output is `discovery/{job_id}/{signal_id}.json`, a single object containing the

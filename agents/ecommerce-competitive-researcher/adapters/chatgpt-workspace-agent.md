@@ -32,6 +32,14 @@ batch write and exact named-range read in duplicate-records.md. Bind the same
 claim index for all writers. Allow query workers only where supported and authorized;
 otherwise execute sequentially. Workers do not receive storage-write authority.
 
+Use the original single-object message/file with lossless host capture as
+specified in references/contracts.md. Pin its digest before any claim. Run
+original_evidence.py from the selected agent package on the frozen input and
+pending bytes as required by references/storage.md. No model transcription,
+URL repairs, projected originals or self-comparison. If raw inline capture is
+unavailable, accept the same JSON object as an original file or require a
+sender-verified byte match before proceeding.
+
 Run the setup checks in references/deployment.md in Preview, which may have a
 different authenticated context from the builder. Use the current package's helper
 arguments with one --skill binding per skill, not a hardcoded path. Do not install

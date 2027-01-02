@@ -63,8 +63,9 @@ Missing keys and unsuccessful reads never authorize research. For a known
 successful claim with a confirmed failure before publication, apply `release`
 and verify the `released` receipt. It frees all owned IDs as one batch.
 
-After scoring and full candidate validation, allocate the signal ID and compute
-SHA-256 of the exact UTF-8 bytes to upload. Apply `prepare` with the same inputs
+After validating the score, allocate the signal ID and assemble the candidate.
+Use only the digest returned by the mandatory original evidence check in
+storage.md on the schema-validated upload bytes. Apply `prepare` with the frozen input
 plus `--signal-id` and `--artifact-sha256`. Confirm the receipt and
 `publication_receipt` both resolve to `publishing` before attempting the
 candidate upload. The publication receipt binds the claim to the signal ID

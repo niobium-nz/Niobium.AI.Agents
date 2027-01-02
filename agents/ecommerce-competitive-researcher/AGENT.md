@@ -11,17 +11,18 @@ Accept one object with `job`, `product`, `ads` and the optional boolean
 The caller/looper maps one upstream entry as described in
 [contracts](references/contracts.md). Load that reference and
 [storage protocol](references/storage.md) and [duplicate records](references/duplicate-records.md)
-before starting. Use the three complete
-host-selected skills below for their substantive logic; do not reimplement their
-normalization, search policy, research or scoring rubrics in this agent.
+before starting. Delegate normalization, search and scoring to the three
+complete host-selected skills. Do not reimplement their logic.
 
-Bind each skill independently using `skill-bindings.json` and
-[deployment](references/deployment.md). Resolve the selected skill's resources
-through current host bindings and register its logical schemas locally.
+Bind each skill independently via `skill-bindings.json` and [deployment](references/deployment.md).
+Resolve current host resources and register logical schemas locally.
 Apply the Drive search completeness policy in storage.md.
 
 ## 1. Validate and check duplicates before research
 
+Before claims or research freeze the actual single input and pin its byte SHA-256
+as contracts.md requires. Never retype data, repair URLs or substitute another
+source. Without lossless capture fail with `original_evidence_unverifiable`.
 Validate against `schemas/contracts.schema.json#/$defs/input`, including strict
 JSON, the upstream UUID, assigned country codes, a nonblank keyword and cluster ID,
 nonblank likely_product_name, physical-product flags and one or more ads with
@@ -96,7 +97,11 @@ competition_signals, score, errors`.
 Job fields, product and ads are unchanged originals; competition_signals is only
 the ordered valid subset passed to scoring; score is the entire validated result.
 Do not add normalized_product, a lifecycle field, or an alternative envelope.
-Validate `#/$defs/artifact` and cross-field equality before writing. In normal mode,
+Build from the frozen input. Validate `#/$defs/artifact` and cross-field equality.
+Before any folder creation, prepare or upload in either mode, run storage.md's
+`original_evidence.py` check or exact equivalent on final bytes. Require deep
+equality including every URL, key, type and array order. Fail on mismatch.
+Upload only those checked bytes using the returned SHA-256. In normal mode,
 verify the claim's publishing state and recorded artifact hash before upload.
 After verifying the candidate, write and verify one processed record per input
 ad ID, then finalize all claims atomically. Keep related claims on hold if an

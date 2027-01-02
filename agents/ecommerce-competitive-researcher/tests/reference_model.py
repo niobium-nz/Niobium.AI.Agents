@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
+from runpy import run_path
 import math
 from pathlib import Path
 from typing import Any
@@ -13,6 +15,7 @@ from resource_bindings import SchemaBindings
 
 ROOT = Path(__file__).resolve().parents[1]
 BINDINGS = SchemaBindings(ROOT)
+verify_evidence = run_path(str(ROOT / "original_evidence.py"))["verify"]
 
 
 def strict_loads(text: str) -> Any:
@@ -211,6 +214,8 @@ def run_mock(value, normalized, responses, score, history=None, *, publish_ok=Tr
     try:
         events.append("validate_input")
         validate_input(value)
+        original = json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        digest = hashlib.sha256(original).hexdigest()
         skip_registry = value.get("override_duplicate_check", False)
         stage = "preflight"
         if not skip_registry:
@@ -249,6 +254,10 @@ def run_mock(value, normalized, responses, score, history=None, *, publish_ok=Tr
         stage = "publication"
         sid = "15ae17b3-f461-4eba-8712-a10c7e691637"  # Fixed mock UUID, NEVER a runtime allocator.
         pending = artifact(value, reports, score, errors, sid)
+        serialized = json.dumps(pending, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        events.append("verify_originals")
+        verify_evidence(original, digest, serialized)
+        pending = strict_loads(serialized.decode("utf-8"))
         if not skip_registry:
             phase = "publishing"
             claims.update(dict.fromkeys(owned, phase))
@@ -273,9 +282,11 @@ def run_mock(value, normalized, responses, score, history=None, *, publish_ok=Tr
             status = "partial" if errors else "succeeded"
     except Exception as exc:
         message = str(exc) if isinstance(exc, ValueError) else "Contract validation failed"
-        codes = {"capability_unavailable", "duplicate_found", "duplicate_claim_held",
+        codes = {"original_evidence_mismatch", "capability_unavailable", "duplicate_found", "duplicate_claim_held",
                  "publication_outcome_unknown", "registry_update_failed", "registry_outcome_unknown"}
         details = {"likely_product_name": name}
+        if message == "original_evidence_mismatch":
+            details["path"] = exc.path
         if stage == "normalization" and isinstance(normalized, dict):
             section = normalized.get("normalization")
             if isinstance(section, dict):
