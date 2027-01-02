@@ -122,9 +122,9 @@ def eligible(ad: dict[str, Any], cutoff_date: date, timezone_name: str) -> bool:
 
 
 def project_ads(ads: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Remove only unknown keys; invalid known values must still fail schema."""
+    """Return valid copies and unique ad-relative pointers to provider extensions."""
     schema = load(SKILL / "schemas/input.schema.json")
-    omitted: list[str] = []
+    omitted: set[str] = set()
 
     def resolve(node: dict[str, Any]) -> dict[str, Any]:
         while "$ref" in node:
@@ -141,9 +141,10 @@ def project_ads(ads: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[s
         if isinstance(value, dict) and "properties" in node:
             out = {}
             for key, item in value.items():
-                child_path = f"{path}/{key}"
+                token = key.replace("~", "~0").replace("/", "~1")
+                child_path = f"{path}/{token}"
                 if key not in node["properties"]:
-                    omitted.append(child_path)
+                    omitted.add(child_path)
                 else:
                     out[key] = walk(item, node["properties"][key], child_path)
             return out
@@ -151,9 +152,9 @@ def project_ads(ads: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[s
             return [walk(item, node["items"], f"{path}/{index}") for index, item in enumerate(value)]
         return copy.deepcopy(value)
 
-    projected = walk(ads, schema, "")
+    projected = [walk(ad, schema["items"], "") for ad in ads]
     validator(SKILL / "schemas/input.schema.json").validate(projected)
-    return projected, omitted
+    return projected, sorted(omitted)
 
 
 def deduplicate_ads(ads: list[dict[str, Any]]) -> tuple[dict[str, dict[str, Any]], set[str]]:
@@ -229,7 +230,9 @@ def validate_handoff(records: Any, inputs: dict[str, str], originals: dict[str, 
         if record["product"]["ad_archive_ids"] != [ad["ad_archive_id"] for ad in record["ads"]]:
             raise ValueError("Ad membership or order changed")
         for ad in record["ads"]:
-            if ad != originals.get(ad["ad_archive_id"]):
+            # Python equality alone would accept false for 0 or true for 1.
+            original = originals.get(ad["ad_archive_id"])
+            if json.dumps(ad, sort_keys=True, allow_nan=False) != json.dumps(original, sort_keys=True, allow_nan=False):
                 raise ValueError("Original ad changed")
             if not eligible(ad, expected, provenance["timezone"]):
                 raise ValueError("Ineligible handoff ad")

@@ -56,12 +56,15 @@ batch and saves a raw JSON array as `discovery/{job_id}.json`. It returns the
 structured result only after checking the saved file. Identical inputs may be
 repeated. See [tool bindings](references/tool-bindings.md) for required actions.
 
-Drive connectors sometimes omit trash/add-permission metadata. Unknown fields
-produce a warning; explicit denial still stops the run. Destination identity,
-correctly scoped collision lookup and full upload verification remain required.
-Unreported search completeness warns; it does not certify global filename uniqueness. A real
-write can still fail after paid retrieval when advance permission is unknown;
-that failure must be visible and must never be reported as a saved artifact.
+Use the frozen three-calendar-month cutoff as the impressions **end** date
+on every exact-phrase search. A lower bound can admit recent launches. Verify
+each active ad's actual start independently. Assess diversity after filtering,
+use only returned cursors and report distinct ads separately from repeated
+product references. There is no minimum yield.
+
+Skip unavailable Drive trash/add-child and lookup completeness fields silently.
+Keep required identity checks, scoped collision searches, explicit denial
+handling and complete byte verification. A failed write must remain visible.
 
 ## Validate and update
 
@@ -80,15 +83,14 @@ See the host adapter for migration from the earlier numbered ZIP bundle.
 
 ## Versions and boundaries
 
-Package version is **2.1.4**; the saved handoff remains **2.0.0**. The ChatGPT
+Package version is **2.2.0**; the saved handoff remains **2.0.0**. The ChatGPT
 adapter captures complete search-response text locally before displaying a bounded
 summary, where the host exposes the required orchestration and file capabilities.
 It reads the complete eligible projection in bounded ranges before one clustering
 invocation; an individual read's display limit is not an aggregate context limit.
-Missing search completeness information warns instead of blocking a successful
-exact-name lookup. Known truncation, actual collisions and unverified bytes still fail.
-Input/configuration,
-search policy, original evidence, cluster shape and lifecycle values are unchanged:
+This release changes request direction and reporting. The actual age threshold,
+exact phrase, attempt ceiling, original evidence, cluster shape, handoff and
+lifecycle values are unchanged.
 
 `discovery -> competitive research -> candidate -> product council approval -> listing -> product onboarding`
 

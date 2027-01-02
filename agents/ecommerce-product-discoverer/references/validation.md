@@ -67,8 +67,8 @@ python3 -I -S -B <support>/validate.py validate \
 Confirm the actual execution context can read agent resources and the selected
 skill, not merely that a ZIP is attached or the editor lists tools. Run the offline
 check with the actual active configuration. Inspect authenticated app actions;
-check folder ID/name/type read-only if available. Missing optional trash/add flags
-are warnings, not permission failures. Actual denial is a failure.
+check folder ID/name/type read-only if available. Skip unsupported trash/add flags and completeness
+probes silently. Actual denial is a failure.
 
 After changes to instructions, resources, skill selection or connectors, repeat
 the affected checks. Replace package/support together; mismatched or extra files

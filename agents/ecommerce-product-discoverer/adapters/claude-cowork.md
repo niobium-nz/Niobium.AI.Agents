@@ -35,9 +35,7 @@ Check the target host's current
 [plugin](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
 capabilities rather than assuming a shared vendor import format.
 
-A successful all-type exact-name search may omit completeness metadata. Record
-`drive_lookup_completeness_unavailable` and continue under the core storage policy;
-do not require a fabricated completion flag. Follow exposed tokens and fail on
-actual errors, known truncation or observed conflicts. This applies to live jobs,
-not only setup. Updating only the Instructions while keeping old agent resources
-can restore the old blocker; replace a coherent kit.
+Use only the supported Drive fields in `references/tool-bindings.md`. Skip
+unsupported trash/add-child fields and completeness probes silently. Follow
+all real tokens and report errors, known truncation, observed conflicts,
+denials and unverified uploads. Apply this during setup and every live job.

@@ -102,8 +102,9 @@ through this path, preserving a large integer token, Unicode, quotes, escaped
 newlines, both records, and the final marker. This does not prove that every
 connector itself returns complete data or preserve HTTP wire bytes.
 
-Use the discovered search action once inside that orchestration. Keep its exact
-eight arguments from AGENT.md and increment the job's attempt count before calling.
+Invoke the search action once per permitted page inside that orchestration.
+Keep the eight AGENT.md arguments including `end_date`, adding only the returned
+cursor on continuation. Increment the attempt count before each call.
 Store the returned wrapper immediately without printing it. Require a non-error
 wrapper with exactly one usable raw provider-JSON text block, or use a documented
 complete response-file reference. Do not reconstruct original ads from a structured
@@ -200,23 +201,14 @@ fields. Respect real aggregate context/output limits, but do not manufacture a
 context ceiling or treat a default 10,000-token display as that ceiling. If the
 complete eligible batch truly cannot fit, the core's `resource_limit` rule remains.
 
-### Live job fails only because optional Drive fields are absent
+### Drive binding
 
-A result reporting `folder_invalid` solely because `trashed` or
-`capabilities.canAddChildren` was omitted contradicts the current agent policy.
-Compare the saved Instructions and uploaded AGENT.md with the current kit. Earlier
-installation instructions said "This update does not relax those checks" and
-required confirmed non-trashed/add-child state; those instructions are obsolete.
-Updating GitHub alone does not replace either saved instructions or uploaded files.
-
-Use one current kit to replace both resource folders and the whole Instructions
-field, keeping the existing active configuration and skill attachment. The earlier
-exporter includes `UPDATE-EXISTING.txt` for this flow. Do not append a conflicting
-override or hand-edit hashed source files while leaving their old manifest.
-Start a fresh conversation after saving. Missing fields should yield
-`drive_metadata_unavailable` and continue to the normal job; explicit denial,
-wrong destination, known incomplete collision lookup or unverified persistence still fail.
-Do not spend on repeated live runs merely to diagnose a stale instruction copy.
+Use the supported identity, parent and checksum fields and the scoped all-type
+search in `references/tool-bindings.md`. Keep the `trashed = false` search
+predicate where supported. A search predicate does not require the provider
+to expose a trash flag in metadata. Skip unsupported fields and completeness
+probes silently in setup and live jobs. Report actual denials, malformed or
+truncated searches, conflicting IDs and failed byte verification.
 
 ## When setup cannot be completed automatically
 
@@ -230,10 +222,3 @@ or capability, not repeated approvals for steps already authorized.
 Official [workspace agent guidance](https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business)
 describes the builder, Preview, files, skills and app connections. Product behavior
 and the availability of management APIs must be checked in the target workspace.
-
-A successful all-type exact-name search may omit completeness metadata. Record
-`drive_lookup_completeness_unavailable` and continue under the core storage policy;
-do not require a fabricated completion flag. Follow exposed tokens and fail on
-actual errors, known truncation or observed conflicts. This applies to live jobs,
-not only setup. Updating only the Instructions while keeping old agent resources
-can restore the old blocker; replace a coherent kit.

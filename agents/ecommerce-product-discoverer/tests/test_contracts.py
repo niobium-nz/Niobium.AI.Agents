@@ -95,6 +95,35 @@ class ContractTests(unittest.TestCase):
             with self.subTest(current=current):
                 self.assertEqual(cutoff(date.fromisoformat(current)), date.fromisoformat(expected))
 
+    def test_authoritative_request_is_an_impressions_upper_bound(self):
+        instructions = (ROOT / "AGENT.md").read_text()
+        template = instructions.split("## 2. Retrieve", 1)[1].split("```json", 1)[1].split("```", 1)[0]
+        request = strict_loads(template)
+        self.assertEqual(request, {
+            "query": "<original keyword>", "country": "<normalized source_country>",
+            "end_date": "<cutoff_date>", "sort_by": "total_impressions",
+            "search_type": "keyword_exact_phrase", "ad_type": "all",
+            "status": "ACTIVE", "media_type": "ALL",
+        })
+        manifest = (ROOT / "agent.yaml").read_text().splitlines()
+        for key in ("search_type: keyword_exact_phrase", "impressions_upper_bound: end_date",
+                    "default_pages: 1", "maximum_attempts: 3", "retries: 0", "calendar_months: 3"):
+            self.assertIn("  " + key, manifest)
+
+    def test_response_age_gate_ignores_impression_bounds_and_summary(self):
+        day = cutoff(date(2027, 1, 3))
+        self.assertEqual(day.isoformat(), "2026-10-03")
+        starts = ["2026-06-02", "2026-08-12", "2026-10-01"] + ["2026-10-07"] * 14
+        page = {"searchResultsCount": 19, "cursor": "", "searchResults": [
+            dict(self.ad, ad_archive_id=str(i), start_date_string=d, end_date_string="2027-01-03")
+            for i, d in enumerate(starts)
+        ]}
+        ads, conflicts = deduplicate_ads(page["searchResults"])
+        self.assertFalse(conflicts)
+        kept = [key for key, ad in ads.items() if eligible(ad, day, "Pacific/Auckland")]
+        self.assertEqual(kept, ["0", "1", "2"])
+        self.assertEqual(len(ads) - len(kept), 14)
+
     def test_inclusive_cutoff(self):
         self.assertTrue(eligible(self.ad, self.day, "Pacific/Auckland"))
         self.assertFalse(eligible(dict(self.ad, start_date_string="2026-08-10"), self.day, "Pacific/Auckland"))
@@ -137,10 +166,47 @@ class ContractTests(unittest.TestCase):
         projected, omitted = project_ads([self.ad])
         self.assertEqual(self.ad, before)
         self.assertNotIn("provider_extra", projected[0])
-        self.assertIn("/0/provider_extra", omitted)
-        self.assertIn("/0/snapshot/provider_only", omitted)
+        self.assertIn("/provider_extra", omitted)
+        self.assertIn("/snapshot/provider_only", omitted)
         self.assertEqual(projected[0]["ad_archive_id"], self.ad["ad_archive_id"])
         self.assertEqual(self.ad["provider_extra"]["observed_count"], 9007199254740993)
+
+    def test_projection_paths_and_original_round_trip(self):
+        self.ad["snapshot"].update(
+            videos=[{"video_hd_url": "hd", "watermarked_video_hd_url": None}],
+            cards=[{"title": "Portable blender", "link_url": "url", "a/b~c": 0}],
+            images=[{"original_image_url": "image", "provider_field": False}],
+            extra_texts=["provider-only claim"], page_is_deleted=False,
+        )
+        self.ad["page_is_deleted"] = True
+        other = dict(self.ad, ad_archive_id="another-ad")
+        captured = copy.deepcopy(self.ad)
+        projected, omitted = project_ads([self.ad, other])
+        self.assertEqual(omitted, sorted([
+            "/provider_extra", "/snapshot/page_is_deleted", "/snapshot/extra_texts",
+            "/snapshot/videos/0/watermarked_video_hd_url", "/snapshot/cards/0/a~1b~0c",
+            "/snapshot/images/0/provider_field",
+        ]))
+        self.assertIs(projected[0]["page_is_deleted"], True)
+        snap = projected[0]["snapshot"]
+        self.assertEqual(snap["cards"], [{"title": "Portable blender", "link_url": "url"}])
+        self.assertEqual(snap["videos"], [{"video_hd_url": "hd"}])
+        self.assertEqual(snap["images"], [{"original_image_url": "image"}])
+        snap["body"]["text"] = "changed copy"
+        self.assertEqual(self.ad, captured)
+        self.records[0]["ads"] = [self.ad]
+        records = strict_loads(json.dumps(self.records))
+        originals = {self.ad["ad_archive_id"]: captured}
+        validate_handoff(records, self.inputs, originals)
+        for replacement in (projected[0], dict(captured, page_is_deleted=1)):
+            records[0]["ads"] = [replacement]
+            with self.assertRaisesRegex(ValueError, "Original ad changed"):
+                validate_handoff(records, self.inputs, originals)
+
+    def test_invalid_recognized_card_field_cannot_be_dropped(self):
+        self.ad["snapshot"]["cards"] = [{"title": 42, "provider_only": "placeholder"}]
+        with self.assertRaises(ValidationError):
+            project_ads([self.ad])
 
     def test_known_invalid_fields_are_not_stripped(self):
         for field, value in (("categories", None), ("page_id", 123), ("publisher_platform", [None])):

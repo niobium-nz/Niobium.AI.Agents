@@ -5,7 +5,7 @@ flags remain unknown. Unreported lookup completeness differs from a known partia
 listing. Identity, correctly scoped searches and complete bytes remain mandatory.
 """
 from __future__ import annotations
-from metadata_policy import lookup_completeness
+from metadata_policy import lookup_completeness, optional_metadata
 
 
 def check_collision(exact_matches, listing_complete):
@@ -14,14 +14,7 @@ def check_collision(exact_matches, listing_complete):
         raise ValueError('Malformed exact-name results')
     if exact_matches:
         return 'stopped', []
-    return 'continue', lookup_completeness(listing_complete)
-
-
-def trash_unknown(metadata):
-    value = metadata.get("trashed")
-    if value is True:
-        raise ValueError("Explicitly trashed")
-    return ["trashed"] if type(value) is not bool else []
+    return 'continue', lookup_completeness(listing_complete, warn_unknown=False)
 
 
 def check_folder(metadata, folder_id):
@@ -29,14 +22,8 @@ def check_folder(metadata, folder_id):
             or metadata.get("name") != "discovery"
             or metadata.get("mimeType") != "application/vnd.google-apps.folder"):
         raise ValueError("Folder identity mismatch")
-    unknown = trash_unknown(metadata)
-    capabilities = metadata.get("capabilities")
-    can_add = capabilities.get("canAddChildren") if isinstance(capabilities, dict) else None
-    if can_add is False:
-        raise ValueError("Explicit add-child denial")
-    if type(can_add) is not bool:
-        unknown.append("capabilities.canAddChildren")
-    return unknown
+    optional_metadata(metadata, require_add=True, warn_unknown=False)
+    return []
 
 
 def check_saved_file(metadata, file_id, folder_id, filename, expected_bytes,
@@ -45,13 +32,11 @@ def check_saved_file(metadata, file_id, folder_id, filename, expected_bytes,
             or metadata.get("mimeType") != "application/json"
             or metadata.get("parents") != [folder_id]):
         raise ValueError("Artifact identity mismatch")
-    unknown = trash_unknown(metadata)
+    optional_metadata(metadata, warn_unknown=False)
     if (not isinstance(expected_bytes, bytes) or not isinstance(actual_bytes, bytes)
             or actual_bytes != expected_bytes):
         raise ValueError("Unverified complete bytes")
     if not isinstance(exact_matches, list) or exact_matches not in ([], [file_id]):
         raise ValueError("Conflicting or malformed exact-name results")
-    unknown += lookup_completeness(listing_complete)
-    if not exact_matches:
-        unknown.append('drive_created_file_not_listed')
-    return unknown
+    lookup_completeness(listing_complete, warn_unknown=False)
+    return [] if exact_matches else ['drive_created_file_not_listed']

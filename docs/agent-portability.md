@@ -64,10 +64,11 @@ traces, authenticated reads and live execution. An unavailable host mock-injecti
 harness is recorded as untested; actual operational capabilities still need to work.
 Installation alone does not authorize paid searches, browser jobs or probe writes.
 
-Missing/null optional trash/add-permission metadata is unknown and recorded in host
-run notes. Explicit denial or trash state fails. Required identity, parent/type,
-correctly scoped exact-name lookup, full byte verification and stable-version reads
-remain mandatory. Unreported search completeness warns; known truncation fails.
+Missing/null optional trash/add-permission metadata is unknown. The Discoverer
+silently skips unavailable flags and lookup completeness evidence. Other agents
+keep their existing warning policies. Explicit denial or trash state fails.
+Required identity, parent/type, correctly scoped exact-name lookup, full byte
+verification and stable-version reads remain mandatory. Known truncation fails.
 See [lookup evidence](drive-lookup-policy.md) for the explicit best-effort policy.
 Do not infer add permission from sharing/edit flags, or weaken locks,
 registry preservation and recovery because a connector omits optional fields.

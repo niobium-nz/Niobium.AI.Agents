@@ -45,17 +45,13 @@ in prose. If generation is unavailable, return failed with `job_id: null` and
 `uuid_unavailable`; make no external calls. Otherwise keep this ID for the run.
 Repeating identical inputs is allowed and receives a fresh UUID each invocation.
 
-Require the configured folder ID. Read its metadata and require matching ID,
-exact name `discovery` and folder MIME type. Request `trashed` and
-`capabilities.canAddChildren` when supported. Explicit `trashed: true`,
-`canAddChildren: false`, access denial or unreadable identity stops the run.
-If these two optional fields are omitted, null or not booleans, record
-`drive_metadata_unavailable` with the unknown fields and check stage, then
-continue with collision lookup and the business workflow. Missing optional fields
-alone must never produce `folder_invalid` or `capability_unavailable`, trigger a
-permission-confirmation loop, or require a probe write. This rule applies to live
-discovery jobs as well as setup. Unknown is not proof of permission or non-trashed state. Do not infer
-add permission from sharing/edit flags or repeat requests that cannot expose it.
+Require the configured folder ID. Read its identity once per required check and
+require matching ID, exact name `discovery` and folder MIME type. Stop on access
+denial, unreadable identity, explicit `trashed: true` or `canAddChildren: false`.
+For setup and every job, use only supported fields. The current Drive binding
+omits trash/add-child flags and all-type lookup completeness. Leave unavailable
+facts unknown silently. Never request unsupported fields, probe for them, retry,
+warn about their absence or infer permission from sharing/edit flags.
 Do not search for a replacement by name, create folders, use root/My Drive or
 follow shortcuts. Missing/mismatched/inaccessible configuration is an error.
 Search its direct children for the exact job filename across ALL MIME types.
@@ -63,10 +59,8 @@ Follow every continuation token the connector exposes, including after empty pag
 If any match is returned, return stopped with warning
 `job_file_exists` immediately: no input validation, content reading, ad search,
 overwrite or UUID regeneration. A successful, correctly scoped lookup with no
-matches permits continuation. If the wrapper does not report completeness, record
-`drive_lookup_completeness_unavailable` with the stage and continue; do not invent
-a completeness flag or claim exhaustive absence. Missing information alone is
-not `collision_check_failed`. A search error, malformed response, wrong scope,
+matches permits continuation. Do not seek a completeness flag or claim exhaustive
+absence. A search error, malformed response, wrong scope,
 explicit truncation/incomplete-search indication or unconsumed/unusable cursor
 still fails before paid calls. Do not replace an all-type search with a typed
 document/image/folder search. This policy applies again before and after upload.
@@ -106,7 +100,7 @@ Bind by provider, route and schema, not a hardcoded host namespace. Page one:
 {
   "query": "<original keyword>",
   "country": "<normalized source_country>",
-  "start_date": "<cutoff_date>",
+  "end_date": "<cutoff_date>",
   "sort_by": "total_impressions",
   "search_type": "keyword_exact_phrase",
   "ad_type": "all",
@@ -115,9 +109,11 @@ Bind by provider, route and schema, not a hardcoded host namespace. Page one:
 }
 ```
 
-Do not add `active_since`, `end_date`, language, trim, limit or page numbers.
-Request `start_date` is an impressions-window filter, not minimum ad age. Perform
-the separate per-record check below. Never use target_country as search country.
+Send only the impressions upper bound `end_date` to seek ads already delivering
+by the cutoff. Request `start_date` would admit later launches. Omit it,
+`active_since`, language, trim, limit and page numbers. Neither bound verifies
+ad age. Always check returned start dates and activity independently below.
+Never use target_country as search country.
 Keep all media types despite the downstream short-video strategy.
 
 One page is the default. THREE attempted searches, including failures, is the
@@ -136,12 +132,15 @@ examined records, independent ads, sales or profit.
 Continue only with attempts < 3, a usable nonempty preceding page, new distinct
 IDs, a nonblank unseen opaque cursor, and a stated unresolved scope/diversity
 question that another page could materially resolve for the SAME keyword.
-Record the reason in working notes. Do not paginate to hit a count, recover
-systematically absent fields or find a winner. Add only the exact returned
-cursor and keep the eight other parameters identical. Stop at missing/repeated
-cursor, explicit end, empty/all-duplicate page, sufficient evidence, systematic
-missing fields, failure or cap. Record the stop reason and warn
-`search_sample_bounded`; never imply an exhaustive market census.
+Assess evidence after deduplication and the activity/date gate. Record the
+reason in working notes. Do not paginate to hit a count, recover systematically
+absent fields or find a winner. Add only the exact returned cursor and keep the
+eight other parameters identical. Stop at missing/repeated cursor, explicit end,
+empty/all-duplicate page, sufficient evidence, systematic missing fields,
+failure or cap. Never infer a cursor from a count.
+
+Report the stop reason and counts in `search_sample_bounded.details` as defined
+in references/contracts.md. Never imply an exhaustive market census.
 
 First-page failure: fail without a file. Later failure: stop immediately, retain
 earlier usable pages and `search_failed` in errors; any saved nonempty handoff
@@ -174,8 +173,9 @@ cutoff", never "ran continuously for three months".
 
 Keep immutable originals. Build separate copies with ONLY exact allowed fields
 from the selected skill's input schema, recursively through snapshot/body/images/videos/
-cards. Report unknown omitted-key paths as `projection_fields_omitted`; retain
-those fields in original ads. Do not rename/coerce values, change ID strings,
+cards. Its closed schemas reject extra keys. Report the distinct extra paths
+once as `projection_fields_omitted` (see references/contracts.md). Keep every
+recognized field at its original path. Do not rename/coerce values, change ID strings,
 inject defaults, repair nulls or remove invalid array members. A recognized field
 with a wrong type fails the entire projected batch as `cluster_input_invalid`.
 Validate the complete projection before invocation.
@@ -229,8 +229,10 @@ Provenance run_status is partial for retrieval/integrity loss, otherwise complet
 Normal date/activity/service exclusion and Low confidence alone are not partial.
 Both statuses describe bounded discovery, not completed competitive research,
 exhaustive research or approval. Neither status promotes a discovery to a candidate.
-Validate schema, original-input/ad equality, ID membership/order, eligibility,
-unique clusters and complete serialization. Never round large integers. Resource
+Reparse the final bytes. Validate schema, original inputs, ID membership/order,
+eligibility and unique clusters. Compare each entire saved ad against the original
+captured search record by ID, including provider-only keys, JSON types, array
+order and exact numbers. Fail on any difference. Never round large integers. Resource
 or representation limits fail rather than produce truncated JSON. [] is reserved
 for valid empty outcomes, never retrieval/clustering/integrity failure.
 
@@ -244,8 +246,7 @@ all earlier diagnostics.
 Upload exactly once with filename `{job_id}.json`, parent discovery_folder_id, MIME
 application/json. Do not overwrite/share/rename/move/delete other files. Read
 metadata for the returned ID: verify ID, exact name, MIME and parent. Explicit
-`trashed: true` fails verification; an unavailable trash flag produces
-`drive_metadata_unavailable`, without blocking verification of the other facts.
+`trashed: true` fails verification. Apply the same silent optional-field rule.
 Reapply the folder policy above before upload; unknown add permission may still
 result in a real write denial. Report that as `upload_failed`, with artifact null,
 and do not retry. Verify complete bytes via a provider checksum matched to the actual

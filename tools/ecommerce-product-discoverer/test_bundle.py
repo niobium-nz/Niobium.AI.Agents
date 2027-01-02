@@ -75,6 +75,17 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(inventory(REPO / "agents/ecommerce-product-discoverer"), inventory(self.agent))
         self.assertTrue((BUNDLE / "instructions.chatgpt.md").read_text().endswith((self.agent / "AGENT.md").read_text()))
 
+    def test_installer_and_live_instructions_agree(self):
+        for name in ("instructions.chatgpt.md", "SETUP-CHECK.txt", "UPDATE-EXISTING.txt"):
+            text = (BUNDLE / name).read_text()
+            with self.subTest(file=name):
+                self.assertIn("silently", text)
+                self.assertNotIn("drive_lookup_completeness_unavailable", text)
+                self.assertNotIn("drive_metadata_unavailable", text)
+        instructions = (BUNDLE / "instructions.chatgpt.md").read_text()
+        self.assertIn('"end_date": "<cutoff_date>"', instructions)
+        self.assertNotIn('"start_date":', instructions)
+
     def test_offline_schema_and_source_suite(self):
         report = self.run_helper(extra=["--source-tests"])
         self.assertEqual(report["status"], "passed")
