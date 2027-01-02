@@ -7,6 +7,37 @@ bind the sibling records folder and claim index described in duplicate-records.m
 Explicit duplicate-check override skips that index and the per-ID records.
 Both modes enforce the same destination and readback rules.
 
+## Mandatory check before either publication mode
+
+Build the candidate programmatically from the frozen validated input. Flatten
+only its four job fields. Copy the complete product and ads from that input
+and add signal_id, valid reports, score and errors. Do not use a scoring copy
+or regenerate provider data. Serialize once and reload the pending UTF-8 bytes.
+Validate the artifact schema, report and score correlation and the original
+evidence. Before creating a folder, preparing claims or uploading, run:
+
+```sh
+python3 -I -S -B <agent>/original_evidence.py --input <frozen-input> --input-sha256 <initial-digest> --candidate <pending-json>
+```
+
+Resolve paths from trusted local handles. This offline helper checks equality
+in addition to schema validation. Another host may implement the same checks
+with lossless parsing. Reject changed baseline bytes, duplicate keys, invalid
+JSON, missing or extra nested fields, value or type changes and reordered
+arrays. Ignore JSON object key order and equivalent string escaping. Compare
+all decoded strings exactly, without URL or Unicode normalization. Neither
+matching IDs nor a checksum computed only from an output proves fidelity.
+
+Require exit 0 and the returned `artifact_sha256`. Propagate the failure code
+and first differing JSON pointer without field values. If the check is missing
+or cannot run, fail with `original_evidence_unverifiable`. On a known failure
+before publication release owned held claims under duplicate-records.md. Do
+not publish or mark processed. Use the returned digest for the prepare receipt
+and readback. Keep the checked buffer immutable. Recheck its hash immediately
+before upload, stop on any change and follow existing claim recovery rules.
+Verify stored bytes against this same digest before any processed records.
+A mismatch after an attempted upload is an uncertain publication.
+
 ## Google Drive publication
 
 After a valid score, generate one UUIDv4 signal_id with a trusted host facility.

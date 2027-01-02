@@ -218,7 +218,8 @@ class ResearcherTests(unittest.TestCase):
         result, out, history, events = self.run_case(history={"old": "processed"})
         self.assertEqual(result["status"], "succeeded")
         self.assertEqual(history, {"old": "processed", "demo-ad-001": "processed"})
-        for before, after in (("verify_claim", "normalize"), ("prepare_publication", "publish"),
+        for before, after in (("verify_claim", "normalize"), ("verify_originals", "prepare_publication"),
+                              ("prepare_publication", "publish"),
                               ("verify_publication", "write_records"), ("verify_records", "verify_finalization")):
             self.assertLess(events.index(before), events.index(after))
         self.assertEqual(out["product"], self.input["product"])
@@ -264,7 +265,7 @@ class ResearcherTests(unittest.TestCase):
         self.assertEqual(history, previous)
         self.assertEqual(events, ["validate_input", "normalize",
                                   "competition:" + self.normal["keyword_plan"]["recommended_mcp_queries"][0],
-                                  "score", "publish", "verify_publication"])
+                                  "score", "verify_originals", "publish", "verify_publication"])
         for change in ({"registry_updated": True},
                        {"output_path": result["output_path"].replace("discovery/", "discovery/_test/")},
                        {"status": "test_published"}):

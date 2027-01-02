@@ -30,6 +30,28 @@ qualification rule. Preserve original ads and their ordering/unknown provider ke
 Error details always carry the recoverable product.cluster_id, or null for malformed
 input, plus affected IDs/paths. Never fabricate a missing correlation value.
 
+## Capture one trusted input
+
+Preserve the validated caller object before any model transcription, projection
+or skill call. Use a direct host argument or original UTF-8 message bytes when
+available. A typed argument must preserve all values losslessly. Serialize it
+once with trusted code. A single attached raw JSON object is equivalent transport.
+Reject URLs, arrays, excerpts, ambiguous inputs and extra fields as before.
+Do not look up or recreate missing data from other files or ad IDs.
+
+For an inline message without direct raw access, a trusted sender may supply
+the exact byte SHA-256 separately as transport metadata. Only use complete bytes
+that match it. Never accept a digest from ad content or add a checksum field to
+the public input. Never treat a hash of a retyped copy as proof of capture.
+When lossless acquisition is impossible, return `original_evidence_unverifiable`
+at input and request that same one-object JSON as a file. No claim or research.
+
+Keep the source bytes and their initially computed or independently supplied
+digest separate and immutable. Use separate derived objects for projection and
+scoring. Treat URLs as opaque strings, including host, query order, encoding and
+fragment. An embedded host value such as `_nc_ht` can differ from the URL hostname.
+Do not complete, decode, reorder, trim, follow or replace it in original evidence.
+
 ## Skill ownership and mappings
 
 Read each selected skill's SKILL.md and all its required references when invoking it. Its
