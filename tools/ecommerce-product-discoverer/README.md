@@ -26,7 +26,7 @@ x86_64 Python 3.11 and 3.14. The presence of other wheel targets is compatibilit
 provisioning, not evidence that every target has been executed. The portable agent
 can use another host's equivalent real schema validator.
 
-`test_bundle.py` tests the built upload artifact and the 76 deterministic source
+`test_bundle.py` tests the built upload artifact and the deterministic source
 tests it contains. It verifies separate skill resources, relocatability, current
 schema selection, valid/invalid cases, unchanged resources, integrity errors and
 reproducible offline rebuilding. `test_consumers.py` checks the downstream discovery

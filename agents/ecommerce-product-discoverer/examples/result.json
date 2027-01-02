@@ -10,8 +10,16 @@
     "verified": true
   },
   "warnings": [
-    {"code": "search_sample_bounded", "message": "Synthetic bounded sample; not an exhaustive market search.", "details": {}},
-    {"code": "projection_fields_omitted", "message": "Provider-only field omitted from clustering copy, preserved in original ad.", "details": {"paths": ["/0/provider_extra"]}}
+    {"code": "search_sample_bounded", "message": "Synthetic bounded sample.", "details": {
+      "search_attempts": 1, "successful_pages": 1, "stop_reason": "no_cursor",
+      "end_date": "2026-08-09", "search_type": "keyword_exact_phrase",
+      "examined_records": 1, "distinct_ads": 1, "repeat_entries": 0,
+      "rejected_ads": 0, "rejected_by_reason": {}, "qualifying_ads": 1,
+      "retained_ads": 1, "ad_entries": 1, "products": 1
+    }},
+    {"code": "projection_fields_omitted", "message": "Provider fields remain in original ads. The clustering schema excludes these paths.", "details": {
+      "ad_archive_ids": ["demo-ad-001"], "omitted_paths": ["/provider_extra"]
+    }}
   ],
   "errors": []
 }

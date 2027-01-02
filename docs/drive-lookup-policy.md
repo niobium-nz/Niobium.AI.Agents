@@ -6,12 +6,17 @@ reproduced the connector response `{"results": []}`. Its all-type legacy search
 omits pagination/completeness metadata; the paginated typed search does not cover
 all file types. Requiring a positive completion flag made this binding unusable.
 
-The revised platform-neutral contract distinguishes three states:
+The Discoverer from 2.2.0 uses the same exact-scope and verification rules
+below, with one reporting change. Skip unsupported trash/add-child metadata
+and unreported completeness silently. Never probe the connector for them.
+Other agents retain their own warning policies.
+
+The shared lookup policy distinguishes three states.
 
 | Evidence | Action |
 | --- | --- |
 | Successful exact-scope search with documented completion | Use the observed matches |
-| Successful exact-scope search with completeness unreported | Warn `drive_lookup_completeness_unavailable`; use observed matches without claiming exhaustive absence or global uniqueness |
+| Successful exact-scope search with completeness unreported | Use observed matches without claiming exhaustive absence or global uniqueness. Warn only for agents that require it |
 | Failed/malformed/wrong-scope search, known truncation or unhandled token | Stop the affected operation |
 
 Follow every exposed continuation token, including after empty pages. Never invent

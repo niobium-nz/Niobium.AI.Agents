@@ -58,9 +58,9 @@ against the currently attached skill. Do not copy that skill into Agent Files.
 During setup, run only requested offline checks and read-only capability/folder
 checks. An unavailable host mock harness is reported as untested, not fabricated
 or treated as an installation blocker. Paid searches and Drive writes require a
-real discovery request or an explicitly authorized test. Missing optional Drive
-trash/add-permission metadata is a warning; explicit denial and failed upload
-verification remain errors. Read AGENT.md and its references for full behavior.
+real discovery request or an explicitly authorized test. Skip unsupported
+Drive flags and lookup completeness silently. Keep identity, collision, explicit
+denial and complete byte checks. Follow AGENT.md and its references.
 
 '''
 
@@ -79,18 +79,16 @@ schema validation. Do not install dependencies online. If the runtime is unsuppo
 report its exact environment and the missing equivalent capability.
 
 Inspect the connected action schemas and, if authentication is available, read the
-configured folder's identity/name/type. Do not create a probe file. Missing optional
-trashed/canAddChildren fields are unknown warnings, not installation blockers;
-explicit denial or wrong destination still fails. Report offline validation,
-read-only connection checks, host orchestration and live execution separately.
+configured folder's identity/name/type. Do not create a probe file. Skip unsupported
+trash/add-child fields silently. Explicit denial or wrong destination still fails.
+Report offline validation, read-only checks, orchestration and live use separately.
 If no host mock harness exists, mark that section not executed and continue setup.
 
 When authenticated Drive reads are available, generate a fresh trusted UUID and
 perform one read-only exact parent/name lookup for that UUID plus .json in the
 configured folder, across all file types with viewed-only restrictions disabled.
-Report the real response fields and observed matches. Follow any returned tokens.
-A successful results:[] response with no completeness fields is a warning and
-permits continuation under AGENT.md; it must not produce collision_check_failed.
+Report observed matches. Follow any returned tokens. Do not probe for missing
+completeness or warn about it. A successful results:[] permits continuation.
 Actual errors, malformed results, known truncation or unusable tokens still fail.
 This is a read-only connector check, not a discovery job or an upload test.
 
@@ -140,13 +138,12 @@ included in the default kit. Hosted agents do not update automatically from GitH
 
 UPDATE_EXISTING = '''UPDATE AN EXISTING ECOMMERCE-PRODUCT-DISCOVERER
 
-This update allows missing optional Drive metadata and unreported search
-completeness during real discovery jobs. A successful exact-name search without
-completion fields warns drive_lookup_completeness_unavailable and continues.
-Actual search errors, known truncation, observed collisions and access denials
-still stop the job; saved-file identity and complete bytes remain verified.
+This update uses end_date for the impressions cutoff, keeps exact phrase and the
+independent actual start-date and activity checks, and reports bounded counts.
+It skips unsupported Drive fields and completeness probes silently. Keep the
+required scoped collision checks and verify saved-file identity and bytes.
 
-It also adds the ChatGPT adapter's complete-response capture path. Read that
+It includes the ChatGPT adapter's complete-response capture path. Read that
 adapter before a search: retain the nested raw result and save its unparsed text
 locally before emitting a bounded summary. Never repeat a paid request merely
 because its display was truncated or turn incomplete records into an empty result.
@@ -164,10 +161,8 @@ because its display was truncated or turn incomplete records into an empty resul
    Setup performs no paid searches or Drive writes. Then run the intended real
    discovery input in a fresh conversation; it receives a new job ID.
 
-Missing optional fields must produce a warning, not folder_invalid or a request
-to prove those unavailable fields. Real access errors, wrong folder identity,
-known incomplete filename checks and unverified file contents remain failures.
-A successful lookup without a completeness flag is a warning, not a failed lookup.
+Do not probe or warn about unavailable optional fields or lookup completeness.
+Real access errors, wrong identity, known truncation or unverified contents fail.
 A new file verified directly by its returned ID and bytes may warn that search
 has not listed it yet; never overwrite another file or retry an uncertain upload.
 The Instructions and uploaded AGENT.md must agree; updating GitHub alone does

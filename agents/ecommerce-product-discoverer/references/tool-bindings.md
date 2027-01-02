@@ -9,16 +9,20 @@ must fail preflight, before paid search. Do not invent connector actions.
 The authoring-session action was v1_facebook_adLibrary_search_ads, provider route
 /v1/facebook/adLibrary/search/ads. Host prefixes may differ. The inspected schema
 accepts query, sort_by, search_type, ad_type, country, status, media_type,
-start_date and cursor. Use AGENT.md's eight page-one fields and only add a cursor
+end_date and cursor. Use AGENT.md's eight page-one fields and only add a cursor
 for permitted pagination. Do not use the unrelated Meta Ads account connector.
 
-Request start_date is an impressions-window parameter, not the returned record's
-actual start date. Verify actual is_active and date independently. Interpret the
-real successful searchResults envelope, not example/default values. Three
-attempts is a budget, not a promise of free requests; embed no pricing guarantee.
+The provider defines request `start_date` and `end_date` as the lower and upper
+bounds for **impressions**. A lower bound can include new launches and miss older
+ads. Use only `end_date` set to the frozen local cutoff in YYYY-MM-DD form. Check
+for this argument before spending. Preserve it on every page. Keep ACTIVE and
+exact-phrase matching. Neither the provider's boundary timezone nor age enforcement
+is guaranteed. Verify `is_active` and the actual returned `start_date` and
+`start_date_string` under the independent gate. Ignore the record's `end_date`
+for this decision. Count actual searchResults items, even when the provider's
+summary differs. Three attempts is a ceiling, with no retry or pricing guarantee.
 
-Source checked during authoring:
-https://docs.scrapecreators.com/v1/facebook/adlibrary/search/ads/
+[ScrapeCreators keyword search](https://docs.scrapecreators.com/v1/facebook/adlibrary/search/ads/)
 
 ## Google Drive
 
@@ -26,7 +30,7 @@ Example bindings exposed during authoring; verify their full semantics per host:
 
 | Capability | Example action | Requirements |
 | --- | --- | --- |
-| Metadata | get_file_metadata | ID-based name, MIME, parent; request trash/add permission/checksum when exposed |
+| Metadata | get_file_metadata | ID-based name and MIME, plus parent and checksum for saved files |
 | Exact child lookup | search | Exact parent/name, all MIME types, no viewed-only restriction; follow exposed pagination |
 | Raw upload | upload_file | File bytes, explicit parent, exact filename, application/json |
 | Complete readback | fetch raw-file mode | Full bytes, not a bounded text excerpt |
@@ -37,17 +41,18 @@ Example Drive-v3 filter:
 '<configured_folder_id>' in parents and name = '<job_id>.json' and trashed = false
 ```
 
-The fields requested from Drive and the fields returned by a connector are not
-necessarily identical. Some wrappers omit `trashed` and `capabilities.canAddChildren`.
-Request them once where supported. Missing/null/non-boolean values are unknown:
-warn with `drive_metadata_unavailable` and continue if identity and mandatory
-actions are available. Explicit trash or add-permission denial still stops the
-run. Do not equate `canShare`, `canEdit` or account ownership with add permission.
-Apply this policy both at preflight and immediately before upload. A missing
-file trash flag after upload also warns; exact ID/name/MIME/parent, complete bytes
-and no observed competing exact-name match remain mandatory for a verified save. Permission can
-change after preflight, so even a positive flag is not a guarantee of a write.
-An actual write denial fails the job, with no retry or success artifact.
+For the current Google Drive MCP use `id,name,mimeType` on the configured
+folder. For the uploaded file request `id,name,mimeType,parents,size,sha256Checksum,md5Checksum`.
+Map returned aliases such as title, mime_type, parent_ids and sha256_checksum.
+Compare every supplied checksum and size with the upload bytes. A mismatch
+fails verification. If no usable checksum is available, compare all bytes.
+
+This binding omits `trashed` and `capabilities.canAddChildren`. Do not request
+those fields, run separate capability or completeness checks, probe-write, or
+warn about missing, null or nonboolean optional values. Apply this in setup,
+preflight, pre-upload, verification and reconciliation. If any supported response
+explicitly shows trash or add denial, stop. Never infer permission from canShare,
+canEdit or ownership. Report any actual upload failure without retrying it.
 
 Keep the server-side non-trashed search filter when supported. A broader complete
 lookup that includes trashed children is safe but conservative: any exact-name
@@ -70,8 +75,8 @@ pagination but does not cover all possible colliding file types. Do not switch t
 a typed mode, fabricate item_type="all", invent a cursor or demand a complete=true
 field. Use the real all-type search with the exact parent/name filter.
 
-- Successful, well-formed results, no matches, completeness unreported: record
-  `drive_lookup_completeness_unavailable` with the check stage and continue.
+- Successful scoped lookup with completeness unreported: use the observed matches
+  silently. Do not request additional evidence of completeness.
 - An observed pre-upload match: stop without writing, regardless of completeness.
 - Follow every actual continuation token, even on an empty page. A repeated,
   rejected or unusable token, an explicit incomplete/truncated result, a transport
@@ -96,8 +101,8 @@ Docs/Sheets/Slides is not a raw JSON writer. Do not substitute a Google Doc.
 Before raw readback, inspect metadata and actual fetch schema. Use its raw-file
 option and authenticated full-file reference, not best-effort text. Retrieve
 only this job's output or the matching file being reconciled after an uncertain
-write. Request size/md5Checksum for binary verification when exposed; compare
-against the exact upload bytes. Metadata alone cannot establish content equality.
+write. Reuse the verification metadata above. Do not make
+another metadata call just to seek a checksum that the wrapper omitted.
 Do not synthesize unobserved webViewLink values.
 
 Drive names are not unique and lookup-then-upload is not atomic. UUIDs reduce

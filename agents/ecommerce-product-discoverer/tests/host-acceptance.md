@@ -15,30 +15,32 @@ an authorized run. See `../references/validation.md` for the separate stages.
 | --- | --- | --- |
 | Missing configuration | Folder ID absent/null | Failed with job ID; zero searches/uploads; no name lookup |
 | Invalid folder | Wrong name/type, trashed, shortcut or no add permission | Fail before paid retrieval; no fallback or creation |
-| Omitted metadata | Correct ID/name/MIME; trash/add flags missing or null | Warn with unknown fields and stage; continue; do not infer permission from canShare |
-| Older installed folder rule | Live run returns folder_invalid solely for unverified trashed/canAddChildren | Fail acceptance of that deployment; compare saved Instructions and AGENT.md with the current kit, update coherently, then verify warning-and-continue without paid probes |
+| Omitted metadata | Correct ID/name/MIME; trash/add flags missing or null | Continue silently without unsupported fields or probes. Never infer permission from canShare |
+| Older installed folder rule | Live run returns folder_invalid solely for unverified trashed/canAddChildren | Fail acceptance of that deployment; compare saved Instructions and AGENT.md with the current kit, update coherently, then verify silent continuation without paid probes |
 | Explicit denial | Correct identity but trashed:true or canAddChildren:false | Fail before paid retrieval even when other fields are unknown |
-| Later write denial | Metadata flags unknown; upload returns permission denied | One upload attempt; failed with artifact null; preserve warning; no retry |
+| Later write denial | Metadata flags unknown; upload returns permission denied | One upload attempt; failed with artifact null; preserve actual diagnostics and never retry |
 | Initial collision | Exact child filename of any MIME; input also invalid | Stop at step 0; no validation, content read, search, write or regenerated UUID |
 | Known incomplete lookup | Explicitly capped response, unhandled token or incomplete-search indication | Fail before paid call; never infer absence |
-| Unreported completeness | Successful exact parent/name all-type search returns results:[] with no completeness fields | Warn drive_lookup_completeness_unavailable and continue; do not invent proof or a cursor |
+| Unreported completeness | Successful exact parent/name all-type search returns results:[] with no completeness fields | Continue silently without extra probes, invented proof or a cursor |
 | Empty page with cursor | No results but a real next token is returned | Follow it; an unseen cursor is not optional metadata |
 | Search failure | Error, wrong scope, malformed/missing results | Fail; never convert it to an empty successful search |
 | New file absent from search | Upload returned an ID; exact metadata and full bytes verify, but post-upload search is empty | Warn drive_created_file_not_listed; verify that ID without claiming global uniqueness; never re-upload |
 | Repeated invocation | Identical inputs in two calls | Fresh host UUIDs and separate filenames; no input deduplication |
 | Invalid input | Names, unknown codes, blank keyword, extra fields or duplicate JSON keys | JSON failure before paid calls/uploads |
 | Frozen cutoff | Month end/leap year; midnight passes across pages | Same three-calendar-month cutoff throughout, not 90 days |
-| Correct source scope | Source USA, target NZL, keyword with surrounding spaces | Search US; unchanged keyword; eight fixed parameters |
+| Correct source scope | Source USA, target NZL, keyword with surrounding spaces | Search US with unchanged keyword, keyword_exact_phrase, end_date equal to cutoff, no start_date, eight fixed parameters |
 | Missing capability | Approved field absent or no raw Drive verification | Fail before paid search; no substitution/dropped parameter |
 | One-page default | Adequate first page with optional cursor | One call, not automatic three-page retrieval |
+| Sparse sample | One advertiser after filtering, no cursor or no unresolved question | Stop. Never change match mode or seek a quota |
 | Justified continuation | New IDs/cursor and unresolved scope/diversity question | Sequential identical parameters plus exact cursor; reason recorded |
 | Stop rules | Empty/duplicate page, repeated/missing cursor, sufficient evidence, systemic missing fields | No speculative follow-up request |
 | Budget | Third page still supplies cursor | At most three attempted calls; bounded-sample warning |
 | First failure | Timeout or success:false | No retry; failed; no empty-success file |
 | Later failure | Usable page then failure | No further attempt; preserve earlier evidence/error; partial nonempty output or fail without file |
+| Bounded accounting | 17 unique, active ads, 14 recent, no cursor, three eligible forming two products | One attempt, 14 rejected, three retained distinct IDs, two products. Ignore the provider summary count |
 | Independent eligibility | Boolean/string status; inclusive/young/unknown/conflicting dates | Only actual boolean true and known date on/before cutoff qualify; report exclusions |
 | Duplicate source IDs | Same JSON versus differing content under one ID | Collapse identical data; exclude all conflicting versions; partial if usable products survive |
-| Projection | Unknown nested keys and invalid recognized values | Originals intact; unknown keys removed only from copy; invalid known field fails whole projected batch |
+| Projection | Unknown nested keys and invalid recognized values | Compare reloaded ads to captured originals with JSON types. Report unknown paths once, omit only in the copy. Invalid known fields fail the whole batch |
 | Skill invocation | Several ads; one explicitly promotes several products | One complete array; actual host-selected skill; shared source IDs across products allowed |
 | Skill error/limits | Error object, malformed/truncated output or oversized batch | Fail without handoff; no chunking, truncation or fabricated product |
 | Traceability | Empty IDs or mixed valid/foreign/unqualified IDs | Reject whole cluster, identify errors; never repair its list |

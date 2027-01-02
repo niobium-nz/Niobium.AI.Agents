@@ -13,8 +13,21 @@ intentionally invalid until configured. Never infer a folder ID from its name.
 
 Keep complete original searchResults records, including unknown fields. Activity
 and date gates use their actual supplied values. Build a separate recursive
-projection using the host-selected skill input schema. Report unknown omitted paths;
-never coerce or discard invalid recognized fields to make a record pass.
+projection using the host-selected skill input schema. The skill rejects extra
+keys at each object level. For example, keep `ad_archive_id`, snapshot body text,
+landing URLs, titles, cards and recognized media fields. Only the working copy
+drops provider extensions such as `ad_id`, `spend`, `snapshot.extra_texts` or
+watermarked video URLs. A field known at a different level stays at its supplied
+path in the original. Never move it or discard an invalid recognized field.
+
+Emit `projection_fields_omitted` once if paths were omitted. Include affected ad_archive_ids
+and deduplicated omitted_paths relative to the ad (JSON Pointer escaping, retain
+array indices). Do not echo values. Identify any nonempty omitted text or links
+that could hide offering evidence for future schema review. Never infer their
+contents in clustering. This transformation affects only what the skill sees.
+Before upload check every serialized ad against the original full response,
+independently of the projection. Reject changes with `handoff_invalid`.
+
 Validate the entire projected batch before one clustering invocation.
 
 The host-selected skill owns the unchanged ten-field product contract. One ad can
@@ -92,12 +105,29 @@ success/partial plans. Filename must equal job_id + .json; verified artifact
 requires exact MIME, parent, complete bytes and no observed competing exact-name
 match. It verifies that file by ID, not global filename uniqueness.
 
+## Bounded search accounting
+
+In the existing `search_sample_bounded` warning include `search_attempts`,
+`successful_pages`, `stop_reason`, `end_date`, `search_type` and these totals.
+Use successful pages only for record counts. Count IDs across the entire job.
+
+- `examined_records` counts raw array entries. `distinct_ads` counts exact IDs
+  including conflicts. `repeat_entries` is their difference.
+- `rejected_ads` counts distinct IDs once, in order of precedence. Give counts
+  in `rejected_by_reason` for conflicts, inactive or unverified activity,
+  unverified dates and too-recent starts. Use the diagnostic codes below.
+- `qualifying_ads` equals distinct_ads minus rejected_ads. Keep post-clustering
+  losses separate. `retained_ads` counts distinct IDs in retained products,
+  `ad_entries` counts their occurrences, and `products` counts retained clusters.
+
+Record only known totals if a later stage fails. The result describes a bounded
+sample. No new fields belong in the saved handoff or top-level result.
+
 ## Diagnostic vocabulary
 
 Preflight: uuid_unavailable, configuration_invalid, folder_invalid,
 job_file_exists, collision_check_failed, input_invalid, same_source_and_target,
-clock_unavailable, capability_unavailable, drive_metadata_unavailable,
-drive_lookup_completeness_unavailable, drive_created_file_not_listed.
+clock_unavailable, capability_unavailable, drive_created_file_not_listed.
 Retrieval: search_failed, search_response_invalid, search_sample_bounded,
 conflicting_ad_records, ad_not_active, ad_status_unverified, ad_too_recent,
 ad_date_unverified.
@@ -117,21 +147,14 @@ copy into agent files is needed. Handoff wire version remains 2.0.0: the URI cha
 only affects schema loading. Consumers must register the same output-schema URI.
 See `skill-binding.md` for the adapter contract.
 
-`drive_metadata_unavailable` records unknown optional folder/file fields; it does
-not mean those facts were verified. It does not by itself make the discovery
-handoff partial or failed. Missing `trashed` and `capabilities.canAddChildren`
-alone are not `folder_invalid` or `capability_unavailable`, in setup or a live job.
-Reserve folder errors for wrong/unreadable identity, explicit trash state or
-explicit permission denial. Actual persistence failures still produce a failed result with
-artifact null. Exact destination, collision checks and complete content verification
-are mandatory even when optional trash/add-permission fields are unavailable.
+## Drive verification
 
-`drive_lookup_completeness_unavailable` is a warning when a successful exact-name
-search omits completeness evidence; it is not a failed search and does not alone
-make the handoff partial. Follow all returned tokens and reject known truncation,
-errors and malformed responses. Stop for any observed pre-upload match.
+Absent optional Drive flags or unreported completeness are silent unknowns.
+Do not probe or issue diagnostics for those omissions. Enforce identity and full
+byte verification, follow actual tokens and fail on errors, explicit denial,
+malformed responses or known truncation. Stop for any pre-upload collision.
 `drive_created_file_not_listed` warns that a newly created file was verified directly
-by its returned ID and complete bytes but is absent from search. Neither warning
+by its returned ID and complete bytes but is absent from search. This warning never
 claims exhaustive absence, global uniqueness or atomic creation. Unknown upload
 outcomes with no returned ID still require one observed fully verified match;
 otherwise fail without retrying. See tool-bindings.md for the scoped policy.

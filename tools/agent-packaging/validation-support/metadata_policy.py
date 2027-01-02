@@ -2,7 +2,8 @@
 import warnings
 
 
-def optional_metadata(metadata, require_add=False):
+def optional_metadata(metadata, require_add=False, *, warn_unknown=True):
+    """Return unknown flags for internal use. Explicit denials always fail."""
     unknown = []
     trash = metadata.get('trashed')
     if trash is True:
@@ -16,12 +17,12 @@ def optional_metadata(metadata, require_add=False):
             raise ValueError('Explicit add-child permission denial')
         if type(can_add) is not bool:
             unknown.append('capabilities.canAddChildren')
-    if unknown:
+    if unknown and warn_unknown:
         warnings.warn('drive_metadata_unavailable: ' + ', '.join(unknown), RuntimeWarning, stacklevel=2)
     return unknown
 
 
-def lookup_completeness(complete):
+def lookup_completeness(complete, *, warn_unknown=True):
     """Normalized evidence: True = established, None = unreported, False = incomplete.
 
     Call only after a successful, correctly scoped exact-name search and after
@@ -32,6 +33,8 @@ def lookup_completeness(complete):
         return []
     if complete is not None:
         raise ValueError('Known incomplete lookup or invalid completeness evidence')
+    if not warn_unknown:
+        return []
     code = 'drive_lookup_completeness_unavailable'
     warnings.warn(code + ': using observed exact-name matches; global uniqueness is unverified',
                   RuntimeWarning, stacklevel=2)
